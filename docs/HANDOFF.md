@@ -1,5 +1,47 @@
 # Handoff
 
+## 2026-11-28 — Evals in one script, a trek's text as it reads, polish
+
+**Done**
+
+- `scripts/evals.sh` runs the evals with `trek` built from the tree, from any worktree: every
+  fixture once against `evals/baseline.json`, or `--baseline` to take it again. The agent is the
+  one `trek` builds with, its settings or `SRCTREK_AGENT`. AGENTS.md: a change to a prompt in
+  `PROMPT_HASH` waits for the evals.
+- The setup request and `set_agent_command` ask for the agent's option that ends its output with
+  a JSON summary of its run, which the evals compare by turns and tokens.
+- The checkout fixture takes its route table as evidence, not a stop; the points fixture takes the
+  status check, `loyalty.py:9`, as its bug's line too. The baseline was taken again.
+- A trek's trigger and outcome are written as they read: unescaped, the values inside a text
+  marked rather than the whole text, a line break as `↵`. The terminal starts a new line at each
+  `↵`, up to 8 lines, then `… N more lines`.
+- `add_steps` checks each step's links as it's added: where execution came from, its evidence,
+  what a context step explains. `finish_trek` checks the trek as a whole.
+- A trek built by a newer `trek` than the one open reads `↻ newer guide`, built by a newer trek:
+  restart trek to see it.
+- Every separator is dim, whatever its line's colour. Beside a change, the list takes a quarter of
+  the terminal, 40 to 52 columns; a change's story, trigger, outcome, and notes end at one edge,
+  92 columns in.
+- The selected row and any row whose trek is being built are read again every two seconds, so a
+  build shows on its row as on the change's screen, also once the selection moves on. A failed
+  build says when it ended (`✕ build failed  ¦  2h ago`); a stopped one shows as `○ no trek yet`,
+  a build was stopped 2d ago.
+
+**Next**
+
+- The editors split the parts of a line with `¦`, as the terminal does: the Neovim plugin's
+  details, narration, and context, and the VS Code extension's pages, sidebar, and step text still
+  use `·`.
+- Plan C: several treks of one change, listed on its screen (`docs/design/trying.html`).
+- The older-guide screen capture.
+- Then Milestone 8: a first release, `v0.1.0-rc.1`; `trek --help`; a clear error when an editor
+  can't start `trek serve`; the tester guide.
+- Later: a build started from an agent's own chat through `trek mcp` showing live on its change's
+  screen.
+- Parked: whether a failed build of a ready trek says so, rather than staying ready.
+- Parked: the landing page drawn at once from how it was last, then read again in place.
+- Parked: the "Start on" setting (DECISIONS 2026-11-25).
+
 ## 2026-11-25 — The landing page as one table, and the branch cleaned up
 
 **Done**
