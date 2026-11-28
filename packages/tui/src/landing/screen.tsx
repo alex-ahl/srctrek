@@ -281,6 +281,12 @@ function dropView(
   return { drop: open, rows: drop.rows, problem: drop.problem, pick: ticked.get(open.path), now }
 }
 
+// The selected row is followed, so a build started on it shows there.
+function useFollowed(item: LandingRow | undefined, follow: (key: string | undefined) => void) {
+  const key = item === undefined ? undefined : rowKey(item)
+  useEffect(() => follow(key), [key, follow])
+}
+
 /**
  * Every change there is to look at, each with its trek's state: the user's own work, the pull
  * requests, the repo's other branches, and code as it is, with the treks whose work is done on a
@@ -292,6 +298,7 @@ export function Landing(props: Props) {
   const {
     settled,
     statuses,
+    follow,
     builtAt,
     branches,
     rows,
@@ -324,6 +331,7 @@ export function Landing(props: Props) {
   const besides = { done: done.length, pulls: otherPulls.length, branches: otherBranches.length }
   const selected = selectedIndex(items, chosen, rowKey)
   const item = items[selected]
+  useFollowed(item, follow)
   const repos = picksOf(ticked, checkouts)
   // what enter opens from the selected line, when it's a change's
   const picked = item === undefined ? undefined : pickOf(item, repos)

@@ -20,6 +20,8 @@ import {
   yourPullRows,
 } from "../../src/landing/rows"
 import { Landing } from "../../src/landing/screen"
+import { rowKey, useStatuses } from "../../src/landing/statuses"
+import { useEffect, useState } from "react"
 import { deferred } from "../support/deferred"
 import { type Screen, frameAfter } from "../support/keys"
 
@@ -412,6 +414,53 @@ test("a row whose trek is being built shows the build ending, without the list r
   })
 
   expect(frame).toMatch(/fix\/rounding +1 commit +● ready/)
+})
+
+test("a build started on the selected row shows there, and goes on showing once moved off", async () => {
+  const [first, second] = landingRows(choices, open)
+  if (first === undefined || second === undefined) {
+    throw new Error("the rows")
+  }
+
+  const [firstKey, secondKey] = [rowKey(first), rowKey(second)]
+  let stage: "none" | "building" | "built" = "none"
+  const read = {
+    status: (choice: ChangeChoice): Promise<TrekStatus> => {
+      const name = "pay"
+      if (JSON.stringify(choice) !== JSON.stringify(first.choice) || stage === "none") {
+        return Promise.resolve({ kind: "missing", name })
+      }
+
+      return Promise.resolve(
+        stage === "built" ? { kind: "ready", name } : { kind: "building", name, logTail: [] },
+      )
+    },
+    pullStatus: pullStatusOf,
+  }
+  const rows = [first, second]
+  const select: { to: (key: string) => void } = { to: () => undefined }
+  function Rows() {
+    const { statuses, follow } = useStatuses(rows, read)
+    const [selected, setSelected] = useState(firstKey)
+    useEffect(() => {
+      select.to = setSelected
+    }, [])
+    useEffect(() => follow(selected), [selected, follow])
+    return <text>{`first ${statuses.get(firstKey)?.kind ?? "unread"}`}</text>
+  }
+
+  const frame = await frameAfter(<Rows />, async (_input, on) => {
+    await on.shows("first missing")
+    // b on the selected row starts its build
+    stage = "building"
+    await on.shows("first building")
+    // the selection moves on, then the build ends
+    select.to(secondKey)
+    stage = "built"
+    await on.shows("first ready")
+  })
+
+  expect(frame).toContain("first ready")
 })
 
 test("enter opens the selected change", async () => {

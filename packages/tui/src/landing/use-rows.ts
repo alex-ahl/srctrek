@@ -157,12 +157,16 @@ export function useRows(props: LandingSources) {
     }
   }, [branches, pulls])
   // the others' states are read too, for their views, though the page doesn't wait on them
-  const statuses = useStatuses(all, { status: props.status, pullStatus: props.pullStatus })
+  const { statuses, follow } = useStatuses(all, {
+    status: props.status,
+    pullStatus: props.pullStatus,
+  })
   const settled = useSettled([branches, done, nearby, pulls], statesKnown(rows, statuses))
 
   return {
     settled,
     statuses,
+    follow,
     builtAt,
     branches,
     rows,

@@ -58,16 +58,24 @@ function askAll(
   }
 }
 
+/** Each row's trek status by its key, and the row to follow, by its key, as it's selected. */
+export type Statuses = Readonly<{
+  statuses: ReadonlyMap<string, TrekStatus>
+  follow: (key: string | undefined) => void
+}>
+
 /**
- * Each row's trek status as it's worked out; one that can't be worked out is left blank. A row
- * whose trek is being built is read again every couple of seconds, so it shows the build ending
- * as soon as the change's own screen does.
+ * Each row's trek status as it's worked out; one that can't be worked out is left blank. The row
+ * followed and any whose trek is being built are read again every couple of seconds, as the
+ * change's own screen reads a build: a build started on the selected row shows on it, and goes on
+ * showing once the selection moves on, until it ends.
  */
 export function useStatuses(
   rows: readonly LandingRow[],
   { status, pullStatus }: StatusOf,
-): ReadonlyMap<string, TrekStatus> {
+): Statuses {
   const [found, setFound] = useState<ReadonlyMap<string, TrekStatus>>(new Map())
+  const [followed, follow] = useState<string | undefined>(undefined)
   useEffect(() => {
     let current = true
     askAll(rows, { status, pullStatus }, (key, each) => {
@@ -81,17 +89,19 @@ export function useStatuses(
     }
   }, [rows, status, pullStatus])
 
-  const building = rows.filter((row) => isBuilding(found.get(rowKey(row))))
-  const buildingKey = JSON.stringify(building.map(rowKey))
+  const watched = rows.filter(
+    (row) => rowKey(row) === followed || isBuilding(found.get(rowKey(row))),
+  )
+  const watchedKey = JSON.stringify(watched.map(rowKey))
   useEffect(() => {
-    if (building.length === 0) {
+    if (watched.length === 0) {
       return undefined
     }
 
     let current = true
     const timer = setInterval(
       () =>
-        askAll(building, { status, pullStatus }, (key, each) => {
+        askAll(watched, { status, pullStatus }, (key, each) => {
           if (current) {
             setFound((known) => new Map(known).set(key, each))
           }
@@ -102,11 +112,11 @@ export function useStatuses(
       current = false
       clearInterval(timer)
     }
-    // read again only when other rows are building, which their key says
+    // read again only when other rows are watched, which their key says
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [buildingKey, status, pullStatus])
+  }, [watchedKey, status, pullStatus])
 
-  return found
+  return { statuses: found, follow }
 }
 
 /**
