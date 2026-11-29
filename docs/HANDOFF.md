@@ -33,6 +33,8 @@
   details, narration, and context, and the VS Code extension's pages, sidebar, and step text still
   use `·`.
 - Plan C: several treks of one change, listed on its screen (`docs/design/trying.html`).
+- Changing the base branch the changes are measured against, from the landing page: the
+  `against origin/development` in its title bar.
 - The older-guide screen capture.
 - Then Milestone 8: a first release, `v0.1.0-rc.1`; `trek --help`; a clear error when an editor
   can't start `trek serve`; the tester guide.
