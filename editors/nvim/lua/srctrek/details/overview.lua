@@ -15,7 +15,7 @@ local function flag_counts(flags)
       table.insert(counted, flags[severity] .. " " .. FLAGS[severity].wording)
     end
   end
-  return #counted > 0 and table.concat(counted, " · ") or "none"
+  return #counted > 0 and table.concat(counted, text.SEPARATOR) or "none"
 end
 
 -- The keys this trek has, as configured; turned-off ones aren't listed.
@@ -33,7 +33,7 @@ function M.show(view)
   local doc = document.new()
   doc.extend(vim.split(view.overview, "\n"))
   doc.add("")
-  doc.add("Trigger   " .. view.trigger.kind .. " · " .. text.plain(view.trigger.input))
+  doc.add("Trigger   " .. view.trigger.kind .. text.SEPARATOR .. text.plain(view.trigger.input))
   doc.add("Outcome   " .. text.plain(view.outcome))
   doc.add("Repos     " .. table.concat(view.repos, ", "))
   doc.add("Flags     " .. flag_counts(view.flags))
@@ -44,7 +44,7 @@ function M.show(view)
   doc.add("  \"context available\" in the winbar: " .. context .. " shows it", nil, "SrctrekContext")
   doc.add("")
   local start = state.keys.next and (state.keys.next .. " to start") or ":TrekNext to start"
-  doc.add(view.count .. " stops · " .. start, nil, "SrctrekUnchanged")
+  doc.add(view.count .. " stops" .. text.SEPARATOR .. start, nil, "SrctrekUnchanged")
   popup.document(doc, view.title)
 end
 

@@ -1,6 +1,7 @@
 import type { EndView, FlaggedStep, OverviewView } from "@srctrek/core"
 import { FLAGS, placeText } from "../step-text"
 import { escapeHtml, gotoLink, pageHtml } from "./page"
+import { SEPARATOR } from "../separator"
 
 // The trek tab's page for the overview and the end, apart from VS Code: plain HTML in the theme's
 // colours, where a flag at the end is a link to its stop.
@@ -28,13 +29,13 @@ const ON_SCREEN = [
   ],
   [`<code class="arrow">→</code>`, "a call next can step into; →? when the link is guessed"],
   [
-    `<code class="lens">srctrek 2/5 · next ▸</code>`,
+    `<code class="lens">srctrek 2/5${SEPARATOR}next ▸</code>`,
     "above a stop: click to open the Stop view, or to step on",
   ],
 ] as const
 
 function placeNamed(ref: FlaggedStep): string {
-  const name = ref.name === null ? "" : ` · ${ref.name}`
+  const name = ref.name === null ? "" : `${SEPARATOR}${ref.name}`
   return `${placeText(ref)}${name}`
 }
 
@@ -50,7 +51,7 @@ function flagCounts(flags: OverviewView["flags"]): string {
   const counted = severities
     .filter((severity) => flags[severity] > 0)
     .map((severity) => `${String(flags[severity])} ${FLAGS[severity].wording}`)
-  return counted.length > 0 ? counted.join(" · ") : "none"
+  return counted.length > 0 ? counted.join(SEPARATOR) : "none"
 }
 
 function overviewBody(view: OverviewView): string {
@@ -62,7 +63,7 @@ function overviewBody(view: OverviewView): string {
     `<h1>${escapeHtml(view.title)}</h1>`,
     `<p class="story">${escapeHtml(view.overview)}</p>`,
     "<table>",
-    row("Trigger", `${view.trigger.kind} · ${plainOf(view.trigger.input)}`),
+    row("Trigger", `${view.trigger.kind}${SEPARATOR}${plainOf(view.trigger.input)}`),
     row("Outcome", plainOf(view.outcome)),
     row("Repos", view.repos.join(", ")),
     row("Flags", flagCounts(view.flags)),
@@ -72,7 +73,7 @@ function overviewBody(view: OverviewView): string {
     `<p class="muted">the default keys; rebound ones show in Keyboard Shortcuts under srctrek</p>`,
     "<h2>On screen</h2>",
     `<table>${onScreen.join("")}</table>`,
-    `<p class="muted">${String(view.count)} stops · srctrek: Next Stop (F8 by default) to start</p>`,
+    `<p class="muted">${String(view.count)} stops${SEPARATOR}srctrek: Next Stop (F8 by default) to start</p>`,
   ].join("\n")
 }
 
@@ -82,7 +83,7 @@ function flagItem(flag: FlaggedStep): string {
     `<li class="${flag.severity}">`,
     gotoLink(
       flag.id,
-      `${style.mark} ${style.wording} · ${String(flag.number)} · ${escapeHtml(placeNamed(flag))}`,
+      `${style.mark} ${style.wording}${SEPARATOR}${String(flag.number)}${SEPARATOR}${escapeHtml(placeNamed(flag))}`,
     ),
     `<div>${escapeHtml(flag.note)}</div>`,
     "</li>",
@@ -99,7 +100,7 @@ function endBody(view: EndView): string {
     "<h2>End of the trek</h2>",
     `<p class="story">${escapeHtml(plainOf(view.outcome))}</p>`,
     flags,
-    `<p class="muted">a flag goes to its stop · srctrek: Previous Stop (Shift+F8 by default) back to the last stop</p>`,
+    `<p class="muted">a flag goes to its stop${SEPARATOR}srctrek: Previous Stop (Shift+F8 by default) back to the last stop</p>`,
   ].join("\n")
 }
 

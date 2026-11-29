@@ -104,7 +104,7 @@ local function bar(view, away, new_file)
   -- at the right end (%=), so it doesn't shift the rest; the key back is in the overview
   local away_text = away and ("  %=" .. coloured("SrctrekAway", "away") .. " ") or ""
   -- the badge says a trek is on, as -- INSERT -- says a mode is
-  local separator = coloured("SrctrekSeparator", "  │  ")
+  local separator = coloured("SrctrekSeparator", text.SEPARATOR)
   local badge = coloured("SrctrekBadge", " srctrek ")
   return badge .. "  " .. table.concat(parts, separator) .. away_text
 end

@@ -55,6 +55,19 @@ local function texts(chunks_list)
   end, chunks_list)
 end
 
+-- The text a float draws dim, span by span.
+local function dimmed(buf)
+  local spans = {}
+  for _, mark in ipairs(marks(buf, state.ns)) do
+    local details = mark[4]
+    if details.hl_group == "SrctrekUnchanged" and details.end_col then
+      local line = vim.api.nvim_buf_get_lines(buf, mark[2], mark[2] + 1, false)[1] or ""
+      table.insert(spans, line:sub(mark[3] + 1, details.end_col))
+    end
+  end
+  return spans
+end
+
 local function last_message()
   return vim.fn.execute("1messages")
 end
@@ -100,6 +113,7 @@ local function screen()
     -- as the reader sees it, without its highlight codes
     winbar = (vim.wo[win].winbar:gsub("%%#[^#]*#", ""):gsub("%%[%*<=]", "")),
     float = floating and vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(current), 0, -1, false) or vim.NIL,
+    float_dim = floating and dimmed(vim.api.nvim_win_get_buf(current)) or vim.NIL,
     virt_lines = seen.virt_lines,
     values = seen.values,
     signs = seen.signs,

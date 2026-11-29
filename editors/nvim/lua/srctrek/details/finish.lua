@@ -20,13 +20,13 @@ function M.show(view)
   end
   for _, flag in ipairs(view.flags) do
     local style = FLAGS[flag.severity]
-    doc.add(string.format("%s · %d · %s", style.label, flag.number, text.place_named(flag)), document.go_to(flag.id), style.group)
+    doc.add(table.concat({ style.label, flag.number, text.place_named(flag) }, text.SEPARATOR), document.go_to(flag.id), style.group)
     doc.add("    " .. flag.note, document.go_to(flag.id))
   end
   doc.add("")
   local back = state.keys.previous or ":TrekPrev"
   local quit = state.keys.quit or ":TrekQuit"
-  local hint = "enter on a flag goes to its step · " .. back .. " last step · " .. quit .. " ends the trek"
+  local hint = table.concat({ "enter on a flag goes to its step", back .. " last step", quit .. " ends the trek" }, text.SEPARATOR)
   doc.add(hint, nil, "SrctrekUnchanged")
   popup.document(doc, view.title)
 end

@@ -70,7 +70,7 @@ local function add_extras(lines, extras, layout)
   end
   local chunks = {}
   for i, extra in ipairs(extras) do
-    table.insert(chunks, on_band(i == 1 and "  " or "  ·  ", "SrctrekUnchanged"))
+    table.insert(chunks, on_band(i == 1 and "  " or text.SEPARATOR, "SrctrekUnchanged"))
     table.insert(chunks, on_band(extra[1], extra[2]))
   end
   local last = lines[#lines]

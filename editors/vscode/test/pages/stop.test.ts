@@ -25,7 +25,7 @@ test("the page opens with the narration, its details, then the flag and where ne
     '<section class="lead"><p>Pays &lt;first&gt;.</p><p class="details">Why it pays first.</p>',
   )
   expect(html).toContain(
-    '<p class="high">⚠ likely wrong · fixed</p><p class="muted">next: the end of the trek</p>',
+    '<p class="high">⚠ likely wrong  <span class="sep">¦</span>  fixed</p><p class="muted">next: the end of the trek</p>',
   )
 })
 
@@ -40,9 +40,13 @@ test("the stack lists the newest frame first, links the older ones, and marks a 
   const html = stopPageHtml(view, noCode, "n")
 
   expect(html).toContain("<h3>Call stack</h3>")
-  expect(html.indexOf("POST /refunds")).toBeLessThan(html.indexOf("main ·"))
-  expect(html).toContain('<li><span class="muted">↯ </span>POST /refunds · main.ts:1</li>')
-  expect(html).toContain('<a href="#" data-goto="s1">main · main.ts:1</a>')
+  expect(html.indexOf("POST /refunds")).toBeLessThan(html.indexOf("main  <span"))
+  expect(html).toContain(
+    '<li><span class="muted">↯ </span>POST /refunds  <span class="sep">¦</span>  main.ts:1</li>',
+  )
+  expect(html).toContain(
+    '<a href="#" data-goto="s1">main  <span class="sep">¦</span>  main.ts:1</a>',
+  )
 })
 
 test("a stack of the stop alone is left out; one started by a hop says what started it", () => {
@@ -54,7 +58,7 @@ test("a stack of the stop alone is left out; one started by a hop says what star
 
   expect(stopPageHtml(alone, noCode, "n")).not.toContain("Call stack")
   expect(stopPageHtml(started, noCode, "n")).toContain(
-    'started by <a href="#" data-goto="s4">publish · main.ts:1</a>',
+    'started by <a href="#" data-goto="s4">publish  <span class="sep">¦</span>  main.ts:1</a>',
   )
 })
 
@@ -77,7 +81,9 @@ test("where the stop came from gives each cited line with its code, and says whe
 
   const html = stopPageHtml(view, () => ["  send(total)"], "n")
 
-  expect(html).toContain('Reached from <a href="#" data-goto="s1">stop 1 · main · main.ts:1</a>')
+  expect(html).toContain(
+    'Reached from <a href="#" data-goto="s1">stop 1  <span class="sep">¦</span>  main  <span class="sep">¦</span>  main.ts:1</a>',
+  )
   expect(html).toContain("guessed: matched by name")
   expect(html).toContain('data-line="2">main.ts:2</a> <code>send(total)</code>')
   expect(html).toContain('data-line="9">api: routes.ts:9</a>')
@@ -92,7 +98,7 @@ test("each piece of context shows its reason, where it is, and its code", () => 
 
   expect(html).toContain('<section id="context"><h3>Context</h3>')
   expect(html).toContain(
-    '<p>The shape a refund takes.</p><p class="place"><a href="#" data-goto="s2a">Refund · main.ts:1</a></p>',
+    '<p>The shape a refund takes.</p><p class="place"><a href="#" data-goto="s2a">Refund  <span class="sep">¦</span>  main.ts:1</a></p>',
   )
   expect(html).toContain('<pre class="code">type Refund = {\n  amount: number\n}</pre>')
 })

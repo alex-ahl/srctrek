@@ -36,7 +36,7 @@ local function came_from_lines(view, doc)
   if link == vim.NIL then
     return
   end
-  local name = link.name ~= vim.NIL and (" · " .. link.name) or ""
+  local name = link.name ~= vim.NIL and (text.SEPARATOR .. link.name) or ""
   local guessed = link.guessed and "   (guessed: matched by name)" or ""
   local heading = string.format("%s stop %d%s%s", link.label, link.number, name, guessed)
   doc.add("")
@@ -58,7 +58,7 @@ local function step_lines(view)
   if view.flag ~= vim.NIL then
     local flag = FLAGS[view.flag.severity]
     doc.add("")
-    doc.add(flag.label .. " · " .. view.flag.note, nil, flag.group)
+    doc.add(flag.label .. text.SEPARATOR .. view.flag.note, nil, flag.group)
   end
   if #view.predicted_values > 0 then
     doc.add("")
@@ -95,7 +95,7 @@ local function step_title(view)
   if view.stale then
     table.insert(parts, "stale: file changed since")
   end
-  return table.concat(parts, " · ")
+  return table.concat(parts, text.SEPARATOR)
 end
 
 function M.show(view)

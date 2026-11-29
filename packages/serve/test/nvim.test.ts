@@ -22,6 +22,8 @@ type Screen = {
   line: number
   winbar: string
   float: string[] | null
+  // the spans the float draws dim
+  float_dim: string[] | null
   virt_lines: string[]
   values: { line: number; text: string }[]
   signs: { line: number; text: string }[]
@@ -96,11 +98,11 @@ describe.skipIf(Bun.which("nvim") === null)("the Neovim plugin on trek serve", (
     }
     expect(first).toMatchObject({ view: "step", file: "main.ts", line: 1 })
     // the repo is named after its temporary folder
-    expect(first?.winbar).toStartWith(" srctrek   1/3  │  new file  │  ")
-    expect(first?.winbar).toEndWith(": main.ts:1  │  main.ts:1")
+    expect(first?.winbar).toStartWith(" srctrek   1/3  ¦  new file  ¦  ")
+    expect(first?.winbar).toEndWith(": main.ts:1  ¦  main.ts:1")
     // the change adds main.ts whole, so the winbar says so instead of a + on every line
     expect(onBand(first?.virt_lines)).toEqual(["▌ main calls pay  next: into pay, line 1"])
-    expect(first?.winbar).toContain("1/3  │  new file")
+    expect(first?.winbar).toContain("1/3  ¦  new file")
     expect(first?.signs).toEqual([{ line: 1, text: "▶" }])
     expect(first?.calls).toEqual([{ line: 1, text: "  →" }])
   }, 30_000)
@@ -112,7 +114,7 @@ describe.skipIf(Bun.which("nvim") === null)("the Neovim plugin on trek serve", (
     expect(onBand(step?.virt_lines)).toEqual([
       "▌ main pays, then logs double  next: into pay.ts:1, line 1",
     ])
-    expect(step?.winbar).toContain("1/2  │  context available")
+    expect(step?.winbar).toContain("1/2  ¦  context available")
     expect(step?.signs).toEqual([
       { line: 1, text: "▶" },
       { line: 2, text: "~" },
@@ -162,8 +164,8 @@ describe.skipIf(Bun.which("nvim") === null)("the Neovim plugin on trek serve", (
     ])
 
     expect(into).toMatchObject({ file: "pay.ts", line: 1 })
-    expect(into?.winbar).toContain(" srctrek   2/3  │  new file  │  ")
-    expect(into?.winbar).toEndWith(": pay.ts:1  │  main.ts:1 › pay")
+    expect(into?.winbar).toContain(" srctrek   2/3  ¦  new file  ¦  ")
+    expect(into?.winbar).toEndWith(": pay.ts:1  ¦  main.ts:1 › pay")
     expect(onBand(into?.virt_lines)).toEqual([
       "▌ s  next: back to main.ts:2",
       "▌ ⚠ 250 is hard-coded",
@@ -184,10 +186,12 @@ describe.skipIf(Bun.which("nvim") === null)("the Neovim plugin on trek serve", (
     ])
 
     expect(out).toMatchObject({ file: "main.ts", line: 2 })
-    expect(out?.winbar).toContain(" srctrek   3/3  │  new file  │  ")
+    expect(out?.winbar).toContain(" srctrek   3/3  ¦  new file  ¦  ")
     expect(end).toMatchObject({ view: "end" })
     expect(end?.float?.slice(0, 2)).toEqual(["End of trek", "paid"])
-    expect(end?.float).toContain("⚠ likely wrong · 2 · pay.ts:1 · pay")
+    expect(end?.float).toContain("⚠ likely wrong  ¦  2  ¦  pay.ts:1  ¦  pay")
+    // the separators dim, though the flag's line is in its colour
+    expect(end?.float_dim).toContain("¦")
     expect(back).toMatchObject({ view: "step", file: "main.ts", line: 2 })
     expect(quit).toMatchObject({ view: null, winbar: "", virt_lines: [], signs: [] })
   }, 30_000)
@@ -207,9 +211,9 @@ describe.skipIf(Bun.which("nvim") === null)("the Neovim plugin on trek serve", (
     ])
     expect(into).toMatchObject({ file: "send.ts", line: 1 })
     // the risky flag a reader stepping with next mustn't miss; the guessed link is in details
-    expect(onBand(into?.virt_lines)).toEqual(["▌ s  ● risky  ·  next: the end of the trek"])
+    expect(onBand(into?.virt_lines)).toEqual(["▌ s  ● risky  ¦  next: the end of the trek"])
     // it was reached by a guessed link
-    expect(into?.winbar).toContain("  │  guessed link  │  ")
+    expect(into?.winbar).toContain("  ¦  guessed link  ¦  ")
   }, 30_000)
 
   test("steps into the first call not yet visited when the cursor's line makes none", async () => {

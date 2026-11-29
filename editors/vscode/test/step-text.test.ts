@@ -38,7 +38,7 @@ test("the status bar carries the stop and the tags a reader should know", () => 
   const view = stepWith([], toRefund, { changed: false, trek_copy: true, number: 2, count: 5 })
 
   expect(statusText(view, stepTags(view, false))).toBe(
-    "srctrek 2/5 · existing code · trek's version",
+    "srctrek 2/5  ¦  existing code  ¦  trek's version",
   )
   expect(stepTags({ ...view, changed: true }, true)).toEqual(["new file", "trek's version"])
 })

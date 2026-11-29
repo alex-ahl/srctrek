@@ -67,6 +67,16 @@ function M.document(doc, title)
   for line, group in pairs(doc.groups) do
     vim.api.nvim_buf_set_extmark(buf, state.ns, line - 1, 0, { end_row = line, hl_group = group, hl_eol = false })
   end
+  -- every separator dim, whatever its line's colour
+  for line, text in ipairs(doc.lines) do
+    for at in text:gmatch("()¦") do
+      vim.api.nvim_buf_set_extmark(buf, state.ns, line - 1, at - 1, {
+        end_col = at - 1 + #"¦",
+        hl_group = "SrctrekUnchanged",
+        priority = 5000,
+      })
+    end
+  end
   vim.keymap.set("n", "<cr>", function()
     local action = doc.actions[vim.api.nvim_win_get_cursor(0)[1]]
     if action then

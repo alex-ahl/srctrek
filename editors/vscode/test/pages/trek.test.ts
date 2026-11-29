@@ -40,11 +40,13 @@ test("the overview tells the story, its trigger and outcome, repos, flags, and t
 
   expect(html).toContain("<h1>Refund &lt;an&gt; order</h1>")
   expect(html).toContain("The route refunds &amp; records it.")
-  expect(html).toContain("<td>request · POST /refunds</td>")
+  expect(html).toContain('<td>request  <span class="sep">¦</span>  POST /refunds</td>')
   expect(html).toContain("<td>api, web</td>")
-  expect(html).toContain("<td>1 likely wrong · 2 worth knowing</td>")
+  expect(html).toContain('<td>1 likely wrong  <span class="sep">¦</span>  2 worth knowing</td>')
   expect(html).toContain("<kbd>F8</kbd>")
-  expect(html).toContain("4 stops · srctrek: Next Stop (F8 by default) to start")
+  expect(html).toContain(
+    '4 stops  <span class="sep">¦</span>  srctrek: Next Stop (F8 by default) to start',
+  )
 })
 
 test("the example's values, marked in the trek, read without their markers", () => {
@@ -55,7 +57,7 @@ test("the example's values, marked in the trek, read without their markers", () 
   }
   const html = trekPageHtml(marked, "n0nce")
 
-  expect(html).toContain("<td>request · POST /refunds with 40</td>")
+  expect(html).toContain('<td>request  <span class="sep">¦</span>  POST /refunds with 40</td>')
   expect(html).toContain("<td>a row of 4000 cents</td>")
   expect(html).not.toMatch(/[«»]/)
 })
@@ -74,7 +76,7 @@ test("the end lists each flag as a link to its stop", () => {
   const html = trekPageHtml(end, "n0nce")
 
   expect(html).toContain(
-    '<a href="#" data-goto="s3">⚠ likely wrong · 3 · routes/refund.ts:11 · refund</a>',
+    '<a href="#" data-goto="s3">⚠ likely wrong  <span class="sep">¦</span>  3  <span class="sep">¦</span>  routes/refund.ts:11  <span class="sep">¦</span>  refund</a>',
   )
   expect(html).toContain("<div>amount unchecked</div>")
 })

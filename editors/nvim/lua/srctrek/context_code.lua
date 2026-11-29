@@ -12,7 +12,7 @@ local M = {}
 local function label(ref)
   -- "repo: path", so the repo doesn't read as a folder
   local place = string.format("%s: %s:%d", ref.repo, ref.file, ref.start_line)
-  return ref.name ~= vim.NIL and (ref.name .. " · " .. place) or place
+  return ref.name ~= vim.NIL and (ref.name .. text.SEPARATOR .. place) or place
 end
 
 local function code_of(ref)
@@ -84,7 +84,7 @@ function M.show()
 
   local lines, starts = pieces(view.context)
   -- code reads best with room around it, so this float is larger than the others
-  local buf = popup.float(lines, string.format("context · stop %d", view.number), 0.9)
+  local buf = popup.float(lines, string.format("context%sstop %d", text.SEPARATOR, view.number), 0.9)
   vim.bo[buf].filetype = vim.filetype.match({ filename = view.context[1].path }) or ""
   local win = vim.api.nvim_get_current_win()
   mark_reasons(buf, starts, vim.api.nvim_win_get_width(win))

@@ -1,6 +1,7 @@
 import type { TrekEntry } from "@srctrek/core"
 import * as vscode from "vscode"
 import { FLAGS } from "../step-text"
+import { SEPARATOR } from "../separator"
 
 export type TreksView = { refresh: () => void }
 
@@ -11,7 +12,7 @@ function itemOf(entry: TrekEntry): vscode.TreeItem {
     item.iconPath = new vscode.ThemeIcon("warning")
     return item
   }
-  item.description = `${entry.title} · ${trekSummary(entry)}`
+  item.description = `${entry.title}${SEPARATOR}${trekSummary(entry)}`
   item.tooltip = `${entry.title}\n${trekSummary(entry)}`
   item.command = { command: "srctrek.openTrek", title: "Open Trek", arguments: [entry.name] }
   return item
@@ -42,6 +43,7 @@ export function createTreksView(
 
 /** A valid trek's size and its likely-wrong flags, for the lists of treks. */
 export function trekSummary(entry: Extract<TrekEntry, { valid: true }>): string {
-  const flags = entry.highFlags > 0 ? ` · ${String(entry.highFlags)} ${FLAGS.high.wording}` : ""
+  const flags =
+    entry.highFlags > 0 ? `${SEPARATOR}${String(entry.highFlags)} ${FLAGS.high.wording}` : ""
   return `${String(entry.steps)} stops${flags}`
 }

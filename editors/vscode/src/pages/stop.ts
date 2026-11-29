@@ -1,6 +1,7 @@
 import type { Cite, Frame, StepRef, StepView } from "@srctrek/core"
 import { escapeHtml, gotoLink, openLink, pageHtml } from "./page"
 import { flagLabel, placeText } from "../step-text"
+import { SEPARATOR } from "../separator"
 
 // The sidebar's page for the stop the trek is on, apart from VS Code: its narration, details,
 // flag, and where next goes, then the call stack, where it came from with its evidence, context
@@ -33,7 +34,7 @@ export function codeRangesOf(view: StepView): CodeRange[] {
 }
 
 function refText(ref: StepRef): string {
-  return escapeHtml(ref.name === null ? placeText(ref) : `${ref.name} · ${placeText(ref)}`)
+  return escapeHtml(ref.name === null ? placeText(ref) : `${ref.name}${SEPARATOR}${placeText(ref)}`)
 }
 
 function section(label: string, content: string, id?: string): string {
@@ -78,7 +79,7 @@ function cameFromSection(view: StepView, codeAt: CodeAt): string {
     return ""
   }
   const guessed = link.guessed ? ` <span class="guessed">guessed: matched by name</span>` : ""
-  const stop = gotoLink(link.id, `stop ${String(link.number)} · ${refText(link)}`)
+  const stop = gotoLink(link.id, `stop ${String(link.number)}${SEPARATOR}${refText(link)}`)
   const cites = link.cites.map((cite) => citeItem(view, cite, codeAt)).join("")
   return section(
     "Came from",
@@ -92,7 +93,7 @@ function flagLine(view: StepView): string {
     return ""
   }
   const { severity, note } = view.flag
-  return `<p class="${severity}">${flagLabel(severity)} · ${escapeHtml(note)}</p>`
+  return `<p class="${severity}">${flagLabel(severity)}${SEPARATOR}${escapeHtml(note)}</p>`
 }
 
 function nextLine(view: StepView): string {

@@ -26,12 +26,12 @@
   build shows on its row as on the change's screen, also once the selection moves on. A failed
   build says when it ended (`✕ build failed  ¦  2h ago`); a stopped one shows as `○ no trek yet`,
   a build was stopped 2d ago.
+- The editors split a line's parts with a dim `¦`, as the terminal does: the Neovim plugin's
+  winbar, details, narration, and context, and the VS Code extension's pages, sidebar, and status
+  bar.
 
 **Next**
 
-- The editors split the parts of a line with `¦`, as the terminal does: the Neovim plugin's
-  details, narration, and context, and the VS Code extension's pages, sidebar, and step text still
-  use `·`.
 - Plan C: several treks of one change, listed on its screen (`docs/design/trying.html`).
 - Changing the base branch the changes are measured against, from the landing page: the
   `against origin/development` in its title bar.

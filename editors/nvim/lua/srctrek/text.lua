@@ -1,5 +1,8 @@
 local M = {}
 
+-- Between the parts of a line: a broken bar with room around it, drawn dim.
+M.SEPARATOR = "  ¦  "
+
 -- The example's values, marked «so» in the trek, as a reader says them.
 function M.plain(text)
   return (text:gsub("«", ""):gsub("»", ""))
@@ -48,9 +51,9 @@ function M.name_or_place(ref)
   return ref.name ~= vim.NIL and ref.name or M.place(ref)
 end
 
--- A step's place, then its name when it has one: handlers/refunds.ts:8 · refund.
+-- A step's place, then its name when it has one: handlers/refunds.ts:8  ¦  refund.
 function M.place_named(ref)
-  local name = ref.name ~= vim.NIL and (" · " .. ref.name) or ""
+  local name = ref.name ~= vim.NIL and (M.SEPARATOR .. ref.name) or ""
   return M.place(ref) .. name
 end
 

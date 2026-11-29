@@ -40,7 +40,7 @@ const STYLE = `
     padding: 0.15em 1.5em 0.15em 0; vertical-align: top; white-space: nowrap; }
   a { color: var(--vscode-textLink-foreground); text-decoration: none; }
   a:hover { text-decoration: underline; }
-  .muted { color: var(--vscode-descriptionForeground); }
+  .muted, .sep { color: var(--vscode-descriptionForeground); }
   .high, .high a { color: var(--vscode-editorError-foreground); }
   .medium, .medium a { color: var(--vscode-editorWarning-foreground); }
   .low, .low a { color: var(--vscode-editorInfo-foreground); }
@@ -65,7 +65,10 @@ const SCRIPT = `
   })
 `
 
-/** A whole page around `body`; `nonce` lets only the page's own script run. */
+/**
+ * A whole page around `body`, its separators dim whatever their line's colour; `nonce` lets only the
+ * page's own script run.
+ */
 export function pageHtml(body: string, nonce: string, style = ""): string {
   const csp = `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'`
   return `<!doctype html>
@@ -73,7 +76,7 @@ export function pageHtml(body: string, nonce: string, style = ""): string {
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <style>${STYLE}${style}</style></head>
 <body>
-${body}
+${body.replaceAll("¦", '<span class="sep">¦</span>')}
 <script nonce="${nonce}">${SCRIPT}</script>
 </body></html>`
 }

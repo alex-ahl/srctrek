@@ -19,7 +19,7 @@ test("lists the saved treks, opens one, and steps through it with trek serve", a
   const first = await client.move("next")
 
   expect(treks.map((trek) => trek.name)).toEqual(["pay"])
-  expect(statusText(overview)).toBe("srctrek · Pay")
+  expect(statusText(overview)).toBe("srctrek  ¦  Pay")
   expect(first).toMatchObject({ kind: "step", file: "main.ts", start_line: 1 })
   expect(statusText(first)).toBe("srctrek 1/3")
 })

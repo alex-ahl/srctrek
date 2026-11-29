@@ -1,4 +1,5 @@
 import type { SessionView, StepRef, StepView } from "@srctrek/core"
+import { SEPARATOR } from "./separator"
 
 // What a stop says besides its narration, apart from VS Code: where next goes, its tags, and the
 // actions on the line above it.
@@ -67,10 +68,10 @@ export function isNewFile(view: StepView, lineCount: number): boolean {
 /** The status bar's text for wherever the trek is; at a stop, its tags follow its number. */
 export function statusText(view: SessionView, tags: readonly string[] = []): string {
   if (view.kind === "overview") {
-    return `srctrek · ${view.title}`
+    return `srctrek${SEPARATOR}${view.title}`
   }
   if (view.kind === "end") {
-    return `srctrek · end of the trek`
+    return `srctrek${SEPARATOR}end of the trek`
   }
-  return [`srctrek ${String(view.number)}/${String(view.count)}`, ...tags].join(" · ")
+  return [`srctrek ${String(view.number)}/${String(view.count)}`, ...tags].join(SEPARATOR)
 }
