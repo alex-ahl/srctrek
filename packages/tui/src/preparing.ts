@@ -136,12 +136,13 @@ export function usePreparing({ sources, settings, open, replace, landingInFront 
   }
 
   // what the selection rests on, once it's worked out, unless the selection has moved on
-  // meanwhile: one worked out ahead answers before the next frame. A change of this repo kept
-  // from before may have moved on since, as files are edited, so it's worked out again behind
-  // it; a pull request is left to its fetch, too slow to repeat on every look.
+  // meanwhile: one worked out ahead answers before the next frame. A change of this repo shown
+  // before may have moved on since, as files are edited, so it's worked out again behind it; one
+  // worked out ahead and not shown yet is as it is. A pull request is left to its fetch, too slow
+  // to repeat on every look.
   const rest = (choice: ChangeChoice) => {
     const key = preparedKey(choice)
-    const kept = worked.kept(key)
+    const kept = worked.shownBefore(key)
     restedOn.current = choice
     const restOn = (screen: Screen) =>
       restedOn.current === choice && setRested({ key, choice, screen })

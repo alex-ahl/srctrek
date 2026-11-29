@@ -964,6 +964,38 @@ test("on a short terminal, the list scrolls to keep the selection in view", asyn
   expect(frame).toMatch(/▶ Old trek 11 +✓ merged/)
 })
 
+test("the selection rests once the rows are read, on the user's own work, never before", async () => {
+  const loaded = deferred<BranchChoices>()
+  const rested = mock((_pick: Pick) => undefined)
+  await frameAfter(
+    <Landing
+      load={() => loaded.promise}
+      pullRequests={() => Promise.resolve(open)}
+      nearby={() => Promise.resolve(nearby)}
+      repoBranches={() => Promise.resolve(apiBranches)}
+      fetchRepo={fetchRepo}
+      status={statusOf}
+      pullStatus={pullStatusOf}
+      entries={entries}
+      done={() => Promise.resolve(done)}
+      onPick={() => undefined}
+      onRest={rested}
+      onSettings={() => undefined}
+      onQuit={() => undefined}
+      tint={undefined}
+    />,
+    async (_input, on) => {
+      await on.shows("reading this repo")
+      // only code as it is is listed before the branches are read
+      expect(rested).not.toHaveBeenCalled()
+      loaded.resolve(choices)
+      await on.shows("checked out")
+    },
+  )
+
+  expect(rested.mock.calls[0]?.[0]).toMatchObject({ kind: "own" })
+})
+
 test("scrolled into a group, the list still shows the group's heading", async () => {
   const many = Array.from({ length: 12 }, (_, i) => ({
     name: `old-${String(i)}`,

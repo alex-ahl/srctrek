@@ -8,8 +8,9 @@ export const preparedKey = (choice: ChangeChoice) => JSON.stringify(choice)
 /** A change listed, and for a pull request the commit its head is at, as listed. */
 export type Listed = Readonly<{ choice: ChangeChoice; head?: string | undefined }>
 
-// A change kept: its screen as it's worked out, and the pull request head it was worked out at.
-type Kept = Readonly<{ screen: Promise<Screen>; head: string | undefined }>
+// A change kept: its screen as it's worked out, the pull request head it was worked out at, and
+// whether it's been shown since.
+type Kept = { readonly screen: Promise<Screen>; readonly head: string | undefined; shown: boolean }
 
 /**
  * Changes worked out ahead, each once, by `prepare`, and kept until forgotten: those that couldn't
@@ -45,7 +46,7 @@ export function useWorkedOut(prepare: (choice: ChangeChoice) => Promise<Screen>)
 
       return found
     })
-    worked.current.set(key, { screen, head: headOf(key) })
+    worked.current.set(key, { screen, head: headOf(key), shown: false })
     return screen
   }
 
@@ -77,8 +78,16 @@ export function useWorkedOut(prepare: (choice: ChangeChoice) => Promise<Screen>)
 
   return {
     prepared,
-    // whether the change by this key is kept, worked out or under way
-    kept: (key: string) => worked.current.has(key),
+    // whether the change by this key, worked out or under way, was shown before; marked shown now
+    shownBefore: (key: string) => {
+      const known = worked.current.get(key)
+      const before = known?.shown ?? false
+      if (known !== undefined) {
+        known.shown = true
+      }
+
+      return before
+    },
     drop,
     // the change by this key as it now stands, where it's kept
     update: (key: string, screen: Screen) => {

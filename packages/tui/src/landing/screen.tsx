@@ -98,11 +98,12 @@ function addedNames(ticked: Ticked, checkouts: readonly NearbyCheckout[]): strin
 /** Tells `onRest` what the selection would open, as it moves onto it. */
 function useResting(
   active: boolean,
+  settled: boolean,
   pick: Pick | undefined,
   onRest: ((pick: Pick) => void) | undefined,
 ) {
   // behind another screen, the page's selection isn't where the user is looking
-  const key = !active || pick === undefined ? undefined : JSON.stringify(pick)
+  const key = !active || !settled || pick === undefined ? undefined : JSON.stringify(pick)
   const latest = useRef({ pick, onRest })
   useEffect(() => {
     latest.current = { pick, onRest }
@@ -281,6 +282,20 @@ function dropView(
   return { drop: open, rows: drop.rows, problem: drop.problem, pick: ticked.get(open.path), now }
 }
 
+// The list and the change beside it, once they're drawn; before, the page says it's reading.
+const drawn = (shown: boolean, list: ReactNode, beside: ReactNode) =>
+  shown ? { list, beside } : { list: undefined, beside: undefined }
+
+// True from the first time `now` is: a page drawn once stays drawn as what it reads changes.
+function useLatched(now: boolean): boolean {
+  const [was, setWas] = useState(false)
+  if (now && !was) {
+    setWas(true)
+  }
+
+  return now || was
+}
+
 // The selected row is followed, so a build started on it shows there.
 function useFollowed(item: LandingRow | undefined, follow: (key: string | undefined) => void) {
   const key = item === undefined ? undefined : rowKey(item)
@@ -335,7 +350,8 @@ export function Landing(props: Props) {
   const repos = picksOf(ticked, checkouts)
   // what enter opens from the selected line, when it's a change's
   const picked = item === undefined ? undefined : pickOf(item, repos)
-  useResting(active, picked, props.onRest)
+  // a selection rests once the rows are read, never on the one row there is before
+  useResting(active, settled, picked, props.onRest)
   useListed(listedOf(rows, repos), props.onListed)
   // where there's room, the selected change's screen beside the list, once it's worked out
   const split = splitFor(props.split, picked, width)
@@ -406,6 +422,8 @@ export function Landing(props: Props) {
   )
 
   const flagged = useFlagged(statuses, props.flagged)
+  // the list and the change beside it drawn together, once, with every row's state and mark
+  const shown = useLatched(settled && flagged.read)
   const room = height - chromeLines(notice.text)
   const sheetLines = sheet.open ? sheetHeight(sheet.items, shownDrop, sheetMost(room)) : 0
   const list = (
@@ -420,7 +438,7 @@ export function Landing(props: Props) {
       opening={openingKey(props.opening)}
       height={room - sheetLines}
       namesOnly={split.split}
-      flagged={flagged}
+      flagged={flagged.marked}
       width={split.listWidth}
     />
   )
@@ -428,8 +446,7 @@ export function Landing(props: Props) {
   return (
     <LandingView
       active={active}
-      list={settled ? list : undefined}
-      beside={split.pane}
+      {...drawn(shown, list, split.pane)}
       sheet={
         sheet.open ? (
           <RepoSheet

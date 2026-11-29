@@ -31,6 +31,9 @@
   bar.
 - `trek --help`, `-h`, or `trek help` prints how to start `trek`, what a change can be, and its
   servers; an unknown option says `trek --help` lists them.
+- The landing page opens in one go: it says it's reading until every row's state and mark are
+  in, then draws the list and the selected change beside it, whole. The selection rests once the
+  rows are read; a change worked out ahead and not shown yet isn't worked out again as it's shown.
 
 **Next**
 

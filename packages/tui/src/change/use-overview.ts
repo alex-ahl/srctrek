@@ -2,9 +2,9 @@ import type { OverviewView } from "@srctrek/core"
 import { useEffect, useState } from "react"
 
 /**
- * The overview of the trek saved as `name`, as `read` reads it: `first`, read before the screen opened, then read again
- * when `generation` moves on, as the trek may have been saved again; none while `shown` is false,
- * or unread.
+ * The overview of the trek saved as `name`, as `read` reads it: `first`, read with the change, until
+ * it's read here, and read again when `generation` moves on, as the trek may have been saved again;
+ * none while `shown` is false, or unread.
  */
 export function useOverview(
   read: (name: string) => Promise<OverviewView | undefined>,
@@ -33,5 +33,11 @@ export function useOverview(
     // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [read, name, shown, generation])
 
-  return shown && shownView?.name === name ? shownView.view : undefined
+  if (!shown) {
+    return undefined
+  }
+
+  // read here for this trek, else as it was read with the change, so a trek worked out ahead
+  // shows whole at once
+  return shownView?.name === name ? shownView.view : first
 }

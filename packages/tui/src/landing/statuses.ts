@@ -121,13 +121,14 @@ export function useStatuses(
 
 /**
  * The treks listed that the agent marked a step of as likely wrong, by name, as `flagged` reads
- * them: those that can be stepped, read again as they change or `flagged` is a new one.
+ * them: those that can be stepped, read again as they change or `flagged` is a new one; and
+ * whether they're read for the treks as they now stand, so the list can wait for its marks.
  */
 export function useFlagged(
   statuses: ReadonlyMap<string, TrekStatus>,
   flagged: ((name: string) => Promise<boolean>) | undefined,
-): ReadonlySet<string> {
-  const [found, setFound] = useState<ReadonlySet<string>>(new Set())
+): Readonly<{ marked: ReadonlySet<string>; read: boolean }> {
+  const [found, setFound] = useState<Readonly<{ key: string; marked: ReadonlySet<string> }>>()
   const names = [...statuses.values()].filter(canStep).map((status) => status.name)
   const key = JSON.stringify(names)
   useEffect(() => {
@@ -139,7 +140,7 @@ export function useFlagged(
     const flaggedName = async (name: string) =>
       (await flagged(name).catch(() => false)) ? [name] : []
     void Promise.all(names.map(flaggedName)).then(
-      (each) => current && setFound(new Set(each.flat())),
+      (each) => current && setFound({ key, marked: new Set(each.flat()) }),
     )
     return () => {
       current = false
@@ -148,5 +149,8 @@ export function useFlagged(
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [key, flagged])
 
-  return found
+  return {
+    marked: found?.marked ?? new Set(),
+    read: flagged === undefined || found?.key === key,
+  }
 }
