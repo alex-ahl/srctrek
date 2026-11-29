@@ -38,7 +38,8 @@ bun run build                   # builds dist/trek; put it on your PATH as trek
 trek                            # then, in the repo whose change you want to trek
 ```
 
-Run it in a git repo with a `main` or `master` branch (or `origin/HEAD` set):
+Run it in a git repo with a `main` or `master` branch (or `origin/HEAD` set); `trek --help` lists
+what it takes:
 
 - `trek` opens the landing page: your branch and its uncommitted work, your pull requests and
   those waiting on your review, your branches, and the code as it is. Each shows its trek's

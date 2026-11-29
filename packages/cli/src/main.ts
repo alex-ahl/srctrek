@@ -16,6 +16,7 @@ import {
 import { startMcpServer } from "@srctrek/mcp"
 import { startServe } from "@srctrek/serve"
 import { type OpenChange, startScreens } from "@srctrek/tui"
+import { HELP, asksForHelp } from "./help"
 
 // The same repos as trek's args, followed from one trigger: --code="<trigger>" for --code.
 function argsForTrigger(args: string[], trigger: string): string[] {
@@ -84,9 +85,14 @@ async function trek(args: string[]): Promise<void> {
   )
 }
 
-// "mcp" or "serve" as the first word is the command: a folder by that name is given as ./mcp,
-// a branch as part of a range (main...mcp).
+// "help", "mcp", or "serve" as the first word is the command: a folder by that name is given as
+// ./mcp, a branch as part of a range (main...mcp).
 async function run(args: string[]): Promise<void> {
+  if (asksForHelp(args)) {
+    process.stdout.write(HELP)
+    return
+  }
+
   if (args[0] === "serve") {
     if (process.stdin.isTTY) {
       console.error("trek serve: waiting for an editor on stdin; your editor's plugin starts it")

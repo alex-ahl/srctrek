@@ -29,6 +29,8 @@
 - The editors split a line's parts with a dim `¦`, as the terminal does: the Neovim plugin's
   winbar, details, narration, and context, and the VS Code extension's pages, sidebar, and status
   bar.
+- `trek --help`, `-h`, or `trek help` prints how to start `trek`, what a change can be, and its
+  servers; an unknown option says `trek --help` lists them.
 
 **Next**
 
@@ -36,8 +38,8 @@
 - Changing the base branch the changes are measured against, from the landing page: the
   `against origin/development` in its title bar.
 - The older-guide screen capture.
-- Then Milestone 8: a first release, `v0.1.0-rc.1`; `trek --help`; a clear error when an editor
-  can't start `trek serve`; the tester guide.
+- Then Milestone 8: a first release, `v0.1.0-rc.1`; a clear error when an editor can't start
+  `trek serve`; the tester guide.
 - Later: a build started from an agent's own chat through `trek mcp` showing live on its change's
   screen.
 - Parked: whether a failed build of a ready trek says so, rather than staying ready.

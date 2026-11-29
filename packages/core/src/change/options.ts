@@ -29,7 +29,7 @@ export function readOptions(args: string[]): Options {
   const isOption = (arg: string) => arg.startsWith("-")
   const unknown = args.find((arg) => isOption(arg) && arg !== UNCOMMITTED && !isCodeOption(arg))
   if (unknown !== undefined) {
-    throw new Error(`unknown option ${unknown}`)
+    throw new Error(`unknown option ${unknown}; trek --help lists them`)
   }
 
   return {
