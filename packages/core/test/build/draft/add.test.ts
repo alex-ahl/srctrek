@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { type SubmittedStep, addSteps, newDraft } from "../../../src/index"
+import { type SubmittedStep, addSteps, newDraft, stepIds } from "../../../src/index"
 import { changeOf, commit, makeBranchRepo } from "@srctrek/testing"
 
 const header = {
@@ -72,5 +72,17 @@ describe("addSteps", () => {
       "s2.from: missing: name the step execution came from",
     ])
     expect((await addSteps(first, [{ ...s2, from: "s1" }])).problems).toEqual([])
+  })
+
+  test("puts a refused step sent again back where it was first sent", async () => {
+    const { draft, s1, s2 } = await stepsIn()
+    const cites = [{ repo: s2.repo, file: "pay.ts", line: 1 }]
+    const s3 = { ...s2, id: "s3", from: "s2", via: { cites, guessed: false } }
+    const { draft: first } = await addSteps(draft, [s1, s2, s3])
+
+    const { draft: fixed } = await addSteps(first, [{ ...s2, from: "s1" }])
+
+    expect(stepIds(first)).toEqual(["s1", "s3"])
+    expect(stepIds(fixed)).toEqual(["s1", "s2", "s3"])
   })
 })

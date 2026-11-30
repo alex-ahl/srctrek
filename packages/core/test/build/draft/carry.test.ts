@@ -20,8 +20,8 @@ const header = {
   author: { model: "m" },
 }
 
-// A two-step trek: s1 in total.ts, s2 in pay.ts, citing total.ts as where it came from.
-async function trekOf(change: ResolvedChange): Promise<Trek> {
+// Two steps: s1 in total.ts, s2 in pay.ts, citing total.ts as where it came from.
+function stepsOf(change: ResolvedChange): [SubmittedStep, SubmittedStep] {
   const repo = change.repos[0]?.name ?? ""
   const s1: SubmittedStep = {
     id: "s1",
@@ -42,7 +42,12 @@ async function trekOf(change: ResolvedChange): Promise<Trek> {
     from: "s1",
     via: { cites: [{ repo, file: "total.ts", line: 1 }], guessed: false },
   }
-  const { draft, problems } = await addSteps(newDraft(change, header), [s1, s2])
+
+  return [s1, s2]
+}
+
+async function trekOf(change: ResolvedChange): Promise<Trek> {
+  const { draft, problems } = await addSteps(newDraft(change, header), stepsOf(change))
   expect(problems).toEqual([])
 
   return draftToTrek(draft)
@@ -80,6 +85,20 @@ describe("carryOver", () => {
       ["s1", "total.ts changed"],
       ["s2", "it cites total.ts, which changed"],
     ])
+  })
+
+  test("puts redone steps back where they were, and a new step after them", async () => {
+    const { dir, trek } = await repoWithTrek()
+    await commit(dir, "total.ts", "export const total = 300\n")
+    const change = await changeOf(dir)
+    const { draft } = await carryOver(trek, change)
+    const [s1, s2] = stepsOf(change)
+    const s3 = { ...s2, id: "s3", from: "s2" }
+
+    const { draft: redone, problems } = await addSteps(draft, [s3, s2, s1])
+
+    expect(problems).toEqual([])
+    expect(stepIds(redone)).toEqual(["s1", "s2", "s3"])
   })
 
   test("redoes a step in a repo that isn't open any more", async () => {

@@ -88,6 +88,24 @@ describe("building a trek over trek mcp", () => {
     expect(trek.repos[0]?.range).toMatch(/^[0-9a-f]{40}\.\.[0-9a-f]{40}$/)
   })
 
+  test("a refused step sent again goes back where it was sent, so the trek can be saved", async () => {
+    const dir = await makeFeatureRepo()
+    const { s1, s2, s2WithEvidence } = stepsFor(basename(dir))
+    const s3 = { ...s2WithEvidence, id: "s3", from: "s2" }
+    client = new McpTestClient(dir)
+    await client.initialize()
+    await client.call("open_change", { args: [] })
+    await client.call("start_trek", header)
+
+    expect((await client.call("add_steps", { steps: [s1, s2, s3] })).text).toStartWith(
+      "added s1, s3; the trek has s1, s3",
+    )
+    expect((await client.call("add_steps", { steps: [s2WithEvidence] })).text).toBe(
+      "added s2; the trek has s1, s2, s3",
+    )
+    expect((await client.call("finish_trek", { name: "total" })).isError).toBeFalsy()
+  })
+
   test("checks the trek as a whole when it's finished", async () => {
     const dir = await makeFeatureRepo()
     const { s1, s2WithEvidence } = stepsFor(basename(dir))

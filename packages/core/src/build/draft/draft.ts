@@ -18,8 +18,9 @@ export type Draft = Readonly<{
   change: ResolvedChange
   header: TrekHeader
   steps: readonly TrekStep[]
-  // an updated trek's step order, so a redone step goes back where it was; others follow
-  order?: readonly string[] | undefined
+  // the trek's order: each id as first offered, refused ones too, so a step sent again goes back
+  // where it was sent; an update's starts as the old trek's
+  order: readonly string[]
 }>
 
 /** A draft after steps were offered: with those that passed added, by id, and the others' problems. */
@@ -30,7 +31,7 @@ export type Added = Readonly<{
 }>
 
 export function newDraft(change: ResolvedChange, header: TrekHeader): Draft {
-  return { change, header, steps: [] }
+  return { change, header, steps: [], order: [] }
 }
 
 /** The draft over a change with more repos on its route, its steps kept. */
@@ -38,15 +39,12 @@ export function withChange(draft: Draft, change: ResolvedChange): Draft {
   return { ...draft, change }
 }
 
-// A step whose id is already in the draft takes its place, which is how a step is fixed.
-function withStep(steps: readonly TrekStep[], step: TrekStep): readonly TrekStep[] {
-  const replaces = steps.some((existing) => existing.id === step.id)
-  if (!replaces) {
-    return [...steps, step]
-  }
-
-  return steps.map((existing) => (existing.id === step.id ? step : existing))
-}
+// A step whose id is already in the draft replaces it, which is how a step is fixed; the order
+// says where it sits.
+const withStep = (steps: readonly TrekStep[], step: TrekStep): readonly TrekStep[] => [
+  ...steps.filter((existing) => existing.id !== step.id),
+  step,
+]
 
 // What a step's links lack where it sits among the draft's steps once it's added.
 function linkProblems(draft: Draft, step: TrekStep): string[] {
@@ -66,33 +64,29 @@ async function offeredProblems(change: ResolvedChange, step: SubmittedStep): Pro
  * its links where it would sit.
  */
 export async function addSteps(draft: Draft, steps: SubmittedStep[]): Promise<Added> {
+  const placed = { ...draft, order: withOffered(draft.order, steps) }
   const offered = await Promise.all(steps.map((step) => offeredProblems(draft.change, step)))
   const passed = steps.filter((_, at) => offered[at]?.length === 0)
   const completed = await Promise.all(passed.map((step) => completeStep(draft.change, step)))
-  const all = { ...draft, steps: completed.reduce(withStep, draft.steps) }
+  const all = { ...placed, steps: completed.reduce(withStep, draft.steps) }
   const links = completed.map((step) => linkProblems(all, step))
   const kept = completed.filter((_, at) => links[at]?.length === 0)
 
   return {
-    draft: { ...draft, steps: kept.reduce(withStep, draft.steps) },
+    draft: { ...placed, steps: kept.reduce(withStep, draft.steps) },
     added: kept.map((step) => step.id),
     problems: [...offered.flat(), ...links.flat()],
   }
 }
 
-// Where a step goes: its place in an updated trek's order; steps not in it after, as added.
-function rank(order: readonly string[], id: string): number {
-  const place = order.indexOf(id)
-  return place === -1 ? order.length : place
-}
+// The order with the offered steps' ids it doesn't have yet after it, as offered.
+const withOffered = (order: readonly string[], steps: readonly SubmittedStep[]) => [
+  ...new Set([...order, ...steps.map((step) => step.id)]),
+]
 
-/** The steps in trek order: as added, unless the draft keeps an updated trek's order. */
+/** The steps in trek order. */
 export function orderedSteps({ steps, order }: Draft): TrekStep[] {
-  if (order === undefined) {
-    return [...steps]
-  }
-
-  return steps.toSorted((a, b) => rank(order, a.id) - rank(order, b.id))
+  return steps.toSorted((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
 }
 
 export function stepIds(draft: Draft): string[] {
