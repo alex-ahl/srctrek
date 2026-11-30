@@ -1,8 +1,5 @@
 {
-  "watch": [
-    "num_turns",
-    "usage.output_tokens"
-  ],
+  "watch": ["num_turns", "usage.output_tokens"],
   "fixtures": {
     "uploads": {
       "commit": "dda4b7e+changes",

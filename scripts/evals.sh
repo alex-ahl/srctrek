@@ -14,7 +14,10 @@ if command -v caffeinate >/dev/null; then
 fi
 
 if [ "${1:-}" = "--baseline" ]; then
-  exec ${awake[@]+"${awake[@]}"} bun packages/evals/src/main.ts "$@"
+  ${awake[@]+"${awake[@]}"} bun packages/evals/src/main.ts "$@"
+  # written as JSON.stringify lays it out, which the format check doesn't accept
+  bun x prettier --write evals/baseline.json >/dev/null
+  exit
 fi
 
 fixtures=("$@")
