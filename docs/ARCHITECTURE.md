@@ -183,8 +183,9 @@ The user's agent builds the trek through `trek mcp`:
    see Sources.
 5. Submission: `start_trek` (trigger, outcome, overview), `add_steps`, `finish_trek`. Each
    call is validated: `add_steps` checks each step's lines and links (where execution came from,
-   its evidence) as it's added, `finish_trek` the trek as a whole; the TUI shows the overview as soon as `start_trek` lands and steps as
-   they arrive.
+   its evidence) as it's added, adding those that pass and refusing the others one by one;
+   `finish_trek` checks the trek as a whole. The TUI shows the overview as soon as `start_trek`
+   lands and steps as they arrive.
 
 Setting up: `set_agent_command` saves the command that runs the agent headless to the user's
 settings, after running it once with a short instruction; asked to set srctrek up, the agent

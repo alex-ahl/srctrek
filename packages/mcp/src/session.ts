@@ -102,17 +102,21 @@ function reject(session: Session, problems: readonly string[]): Outcome<string[]
   return { session: stopped, answer: [...problems, blankLine, BUILD_STOPPED] }
 }
 
-/** The problems with the steps; none when they were added. */
+/**
+ * The steps that were added, by id, and the problems with the others; those that pass are kept
+ * either way, and any problem makes a rejected round.
+ */
 export async function addStepsTo(
   session: Session,
   steps: SubmittedStep[],
-): Promise<Outcome<string[]>> {
-  const { draft, problems } = await addSteps(currentDraft(session), steps)
+): Promise<Outcome<Readonly<{ added: readonly string[]; problems: readonly string[] }>>> {
+  const { draft, added, problems } = await addSteps(currentDraft(session), steps)
   if (problems.length > 0) {
-    return reject(session, problems)
+    const rejected = reject({ ...session, draft }, problems)
+    return { session: rejected.session, answer: { added, problems: rejected.answer } }
   }
 
-  return { session: { ...session, draft }, answer: [] }
+  return { session: { ...session, draft }, answer: { added, problems: [] } }
 }
 
 export function draftStepIds(session: Session): string[] {

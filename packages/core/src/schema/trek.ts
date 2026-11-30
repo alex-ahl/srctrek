@@ -86,32 +86,47 @@ type StepLines = {
   predicted_values?: { name: string; line: number }[] | undefined
 }
 
+type LineIssue = { path: (string | number)[]; message: string }
+
 // A step's range runs forward, and each predicted value sits on one of its lines. A backwards
 // range has no inside, so its values are left for when it's fixed.
-function stepLineChecks(step: StepLines, ctx: z.RefinementCtx): void {
+function lineIssues(step: StepLines): LineIssue[] {
   const { start_line: start, end_line: end } = step
   if (end < start) {
-    ctx.addIssue({ code: "custom", path: ["end_line"], message: "end_line is before start_line" })
-    return
+    return [{ path: ["end_line"], message: "end_line is before start_line" }]
   }
 
-  for (const [index, value] of (step.predicted_values ?? []).entries()) {
-    if (value.line < start || value.line > end) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["predicted_values", index, "line"],
-        message: `${value.name} is on line ${value.line}, outside the step's lines ${start}-${end}`,
-      })
-    }
-  }
+  return (step.predicted_values ?? []).flatMap((value, index) =>
+    value.line < start || value.line > end
+      ? [
+          {
+            path: ["predicted_values", index, "line"],
+            message: `${value.name} is on line ${value.line}, outside the step's lines ${start}-${end}`,
+          },
+        ]
+      : [],
+  )
 }
 
-const Step = StepFields.superRefine(stepLineChecks)
+/**
+ * What's wrong with a step's lines, as add_steps says it: "end_line is before start_line", or a
+ * predicted value off the step's lines. Checked as steps are added, step by step, rather than as
+ * their shape is, so one step's slip doesn't refuse the others.
+ */
+export const lineProblems = (step: StepLines): string[] =>
+  lineIssues(step).map(({ message }) => message)
 
-/** A step as the agent submits it: everything but what core works out from git. */
-export const SubmittedStepSchema = StepFields.omit({ blob: true, changed: true }).superRefine(
-  stepLineChecks,
-)
+const Step = StepFields.superRefine((step, ctx) => {
+  for (const issue of lineIssues(step)) {
+    ctx.addIssue({ code: "custom", ...issue })
+  }
+})
+
+/**
+ * A step as the agent submits it: everything but what core works out from git. Its lines are
+ * checked as it's added (`lineProblems`).
+ */
+export const SubmittedStepSchema = StepFields.omit({ blob: true, changed: true })
 
 /**
  * What a changed repo's range ends at, as it was named when the trek was built: a pull request

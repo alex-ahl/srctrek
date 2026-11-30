@@ -1,4 +1,6 @@
 import {
+  NOTHING_ADDED,
+  NOT_ADDED,
   ProposedRepoSchema,
   SubmittedStepSchema,
   TOOL_DESCRIPTIONS,
@@ -25,6 +27,22 @@ import {
 } from "./session"
 import { wordsOf } from "./words"
 import { answered, refuse, tell } from "./answers"
+
+// What add_steps answers: the steps added and the trek they make, then what's wrong with each
+// step that wasn't, to fix and add again; or that none was.
+function addedAnswer(
+  added: readonly string[],
+  all: readonly string[],
+  problems: readonly string[],
+): string {
+  const trek = `added ${added.join(", ")}; the trek has ${all.join(", ")}`
+  if (problems.length === 0) {
+    return trek
+  }
+
+  const head = added.length === 0 ? NOTHING_ADDED : `${trek}\n${NOT_ADDED}`
+  return [head, ...problems].join("\n")
+}
 
 export function registerBuildTools(
   server: McpServer,
@@ -59,16 +77,12 @@ export function registerBuildTools(
       inputSchema: z.object({ steps: z.array(SubmittedStepSchema).min(1) }),
     },
     async ({ steps }) => {
-      const problems = await apply(cell, (session) => addStepsTo(session, steps))
-      if (problems.length > 0) {
-        return refuse(report, `nothing was added:\n${problems.join("\n")}`)
-      }
-
+      const { added, problems } = await apply(cell, (session) => addStepsTo(session, steps))
       await recordDraft(cell.session.draft)
-      const added = steps.map((step) => step.id).join(", ")
-      const all = draftStepIds(cell.session).join(", ")
+      const all = cell.session.draft === undefined ? [] : draftStepIds(cell.session)
+      const answer = addedAnswer(added, all, problems)
 
-      return tell(report, `added ${added}; the trek has ${all}`)
+      return problems.length > 0 ? refuse(report, answer) : tell(report, answer)
     },
   )
 

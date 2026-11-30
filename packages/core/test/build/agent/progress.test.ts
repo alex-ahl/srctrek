@@ -36,6 +36,20 @@ describe("buildProgress", () => {
     })
   })
 
+  test("reads a round added in part: the steps it added, and the problems of those it didn't", () => {
+    const progress = buildProgress([
+      "trek: added s1, s2; the trek has s1, s2",
+      "trek: not added, to fix and add again:",
+      "trek: s3: expired is on line 6, outside the step's lines 7-8",
+      "trek: added s3; the trek has s1, s2, s3",
+    ])
+
+    expect(progress).toMatchObject({
+      steps: ["s1", "s2", "s3"],
+      rejected: [["s3: expired is on line 6, outside the step's lines 7-8"]],
+    })
+  })
+
   test("says when the user stopped it, and leaves out the agent's own lines", () => {
     const progress = buildProgress(["Working on it.", "trek: opened web", "trek: stopped"])
 

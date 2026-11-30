@@ -2,7 +2,13 @@ import { recordedRange } from "../../schema/recorded-range"
 import { rangeHead } from "../../change/head"
 import { type ResolvedChange, type ResolvedRepo, hasRange } from "../../change/resolve"
 import { PROMPT_HASH } from "../../prompts/texts"
-import { FORMAT_VERSION, type Trek, type TrekHeader, type TrekStep } from "../../schema/trek"
+import {
+  FORMAT_VERSION,
+  type Trek,
+  type TrekHeader,
+  type TrekStep,
+  lineProblems,
+} from "../../schema/trek"
 import { missingLinks } from "../../schema/rules"
 import { citationProblems } from "./citations"
 import { type SubmittedStep, completeStep } from "./complete"
@@ -16,8 +22,12 @@ export type Draft = Readonly<{
   order?: readonly string[] | undefined
 }>
 
-/** A draft after steps were offered: unchanged with the problems, or with the steps added. */
-export type Added = Readonly<{ draft: Draft; problems: readonly string[] }>
+/** A draft after steps were offered: with those that passed added, by id, and the others' problems. */
+export type Added = Readonly<{
+  draft: Draft
+  added: readonly string[]
+  problems: readonly string[]
+}>
 
 export function newDraft(change: ResolvedChange, header: TrekHeader): Draft {
   return { change, header, steps: [] }
@@ -38,33 +48,36 @@ function withStep(steps: readonly TrekStep[], step: TrekStep): readonly TrekStep
   return steps.map((existing) => (existing.id === step.id ? step : existing))
 }
 
-// What the added steps' links lack, each where it sits among the draft's steps once added.
-function linkProblems(draft: Draft, added: readonly TrekStep[]): string[] {
-  const ordered = orderedSteps(draft)
-  return added.flatMap((step) =>
-    missingLinks(
-      step,
-      ordered.findIndex((each) => each.id === step.id),
-    ).map((problem) => `${step.id}.${problem}`),
-  )
+// What a step's links lack where it sits among the draft's steps once it's added.
+function linkProblems(draft: Draft, step: TrekStep): string[] {
+  const at = orderedSteps(draft).findIndex((each) => each.id === step.id)
+  return missingLinks(step, at).map((problem) => `${step.id}.${problem}`)
 }
 
-/** Checks the steps and adds them, all or none: when any has a problem, every problem. */
+// What's wrong with a step as it's offered: its lines, else what it cites.
+async function offeredProblems(change: ResolvedChange, step: SubmittedStep): Promise<string[]> {
+  const lines = lineProblems(step).map((problem) => `${step.id}: ${problem}`)
+  return lines.length > 0 ? lines : citationProblems(change, step)
+}
+
+/**
+ * Checks the steps one by one and adds those that pass, saying what's wrong with each of the
+ * others, so a slip in one step costs that step alone: its lines and citations as offered, then
+ * its links where it would sit.
+ */
 export async function addSteps(draft: Draft, steps: SubmittedStep[]): Promise<Added> {
-  const perStep = await Promise.all(steps.map((step) => citationProblems(draft.change, step)))
-  const problems = perStep.flat()
-  if (problems.length > 0) {
-    return { draft, problems }
-  }
+  const offered = await Promise.all(steps.map((step) => offeredProblems(draft.change, step)))
+  const passed = steps.filter((_, at) => offered[at]?.length === 0)
+  const completed = await Promise.all(passed.map((step) => completeStep(draft.change, step)))
+  const all = { ...draft, steps: completed.reduce(withStep, draft.steps) }
+  const links = completed.map((step) => linkProblems(all, step))
+  const kept = completed.filter((_, at) => links[at]?.length === 0)
 
-  const completed = await Promise.all(steps.map((step) => completeStep(draft.change, step)))
-  const added = { ...draft, steps: completed.reduce(withStep, draft.steps) }
-  const missing = linkProblems(added, completed)
-  if (missing.length > 0) {
-    return { draft, problems: missing }
+  return {
+    draft: { ...draft, steps: kept.reduce(withStep, draft.steps) },
+    added: kept.map((step) => step.id),
+    problems: [...offered.flat(), ...links.flat()],
   }
-
-  return { draft: added, problems: [] }
 }
 
 // Where a step goes: its place in an updated trek's order; steps not in it after, as added.

@@ -19,6 +19,8 @@ export type RunFacts = Readonly<{
   steps: number
   agentSummary: string
   log: string
+  // each round trek mcp turned away, its problems
+  refused: readonly (readonly string[])[]
   trek: string
   update?: UpdateFacts | undefined
 }>
@@ -134,6 +136,19 @@ function updateLines(update: UpdateFacts | undefined): string[] {
 }
 
 /** The eval's report: the score, then what the run took. */
+// The rounds trek mcp turned away, each with its problems: how often the agent slipped, which a
+// round's cost alone no longer shows.
+function refusedLines(rounds: readonly (readonly string[])[]): string[] {
+  if (rounds.length === 0) {
+    return ["none"]
+  }
+
+  return [
+    `${String(rounds.length)} ${rounds.length === 1 ? "call" : "calls"}`,
+    ...rounds.flatMap((problems) => problems.map((problem) => `  ${problem}`)),
+  ]
+}
+
 export function formatReport(name: string, score: Score, facts: RunFacts): string {
   return [
     `${name} · ${facts.steps} steps · ${facts.seconds} s`,
@@ -144,6 +159,7 @@ export function formatReport(name: string, score: Score, facts: RunFacts): strin
     ...section("Stacks", stackLines(score.stacks)),
     ...section("Decoys", decoyLines(score.decoys)),
     ...section("Flags", flagLines(score.flags)),
+    ...section("Refused", refusedLines(facts.refused)),
     "",
     ...section(facts.update === undefined ? "Agent" : "Build", agentNumbers(facts.agentSummary)),
     ...updateLines(facts.update),

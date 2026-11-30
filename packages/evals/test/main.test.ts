@@ -21,6 +21,8 @@ describe("runEval", () => {
 
     expect(report).toContain("Route   10/10 reached, in order")
     expect(report).toContain("Agent   used 1234 tokens")
+    // the fake agent goes around trek mcp, so nothing was turned away
+    expect(report).toContain("Refused none")
   })
 
   test("says when the agent saved no trek, with its last line", async () => {

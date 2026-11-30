@@ -190,7 +190,13 @@ export {
   stopBuild,
   type BuildState,
 } from "./build/agent/background"
-export { buildProgress, buildTimes, type BuildProgress } from "./build/agent/progress"
+export {
+  NOTHING_ADDED,
+  NOT_ADDED,
+  buildProgress,
+  buildTimes,
+  type BuildProgress,
+} from "./build/agent/progress"
 export { buildDraftSteps, writeBuildDraft, type DraftStep } from "./build/agent/draft-file"
 export { buildHistory, readBuild, type BuildRecord, type BuildRef } from "./build/agent/history"
 export {

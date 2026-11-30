@@ -1,9 +1,11 @@
 import {
   type BuildMode,
+  type BuildProgress,
   type Trek,
   BUILD_LOG_PREFIX,
   agentSetting,
   buildLogTail,
+  buildProgress,
   buildState,
   carryOver,
   changeFromArguments,
@@ -43,6 +45,16 @@ async function untilBuilt(root: string): Promise<void> {
   while ((await buildState(root, TREK_NAME)) === "building") {
     await Bun.sleep(POLL_MS)
   }
+}
+
+// The rounds trek mcp turned away in the build's log, each with its problems.
+async function refusedIn(log: string): Promise<BuildProgress["rejected"]> {
+  const lines = (
+    await Bun.file(log)
+      .text()
+      .catch(() => "")
+  ).split("\n")
+  return buildProgress(lines).rejected
 }
 
 // The agent's own last word, where an agent prints its usage and cost; trek mcp's lines
@@ -139,6 +151,7 @@ export async function evalRun(
     steps: built.steps.length,
     agentSummary: await agentSummary(root),
     log,
+    refused: await refusedIn(log),
     trek,
   }
   const score = scoreTrek(built, expected, runs.in)

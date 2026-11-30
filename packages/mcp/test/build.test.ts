@@ -59,17 +59,22 @@ describe("building a trek over trek mcp", () => {
     await client.call("start_trek", header)
 
     const outOfRange = await client.call("add_steps", { steps: [s1, { ...s2, end_line: 9 }] })
+    // the step that passes is kept; only the one with a problem is to send again
     expect(outOfRange).toEqual({
-      text: `nothing was added:\ns2: ends at ${repo}/src/app.ts:9, past its last line (2)`,
+      text: [
+        "added s1; the trek has s1",
+        "not added, to fix and add again:",
+        `s2: ends at ${repo}/src/app.ts:9, past its last line (2)`,
+      ].join("\n"),
       isError: true,
     })
-    expect(await client.call("add_steps", { steps: [s1, s2] })).toEqual({
-      text: "nothing was added:\ns2.via: missing evidence",
+    expect(await client.call("add_steps", { steps: [{ ...s2, start_line: 3 }] })).toEqual({
+      text: "nothing was added:\ns2: end_line is before start_line",
       isError: true,
     })
 
-    expect((await client.call("add_steps", { steps: [s1, s2WithEvidence] })).text).toBe(
-      "added s1, s2; the trek has s1, s2",
+    expect((await client.call("add_steps", { steps: [s2WithEvidence] })).text).toBe(
+      "added s2; the trek has s1, s2",
     )
     const saved = await client.call("finish_trek", { name: "total" })
     // trek runs in the folder's real path; tmp is a symlink on macOS

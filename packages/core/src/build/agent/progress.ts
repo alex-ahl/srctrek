@@ -4,7 +4,8 @@ import { buildFiles } from "./files"
 
 /**
  * How far a build has got, as its log tells it: what the agent read (newest last), the trek's
- * title once started, its steps so far, the problems of each round trek mcp turned away, whether
+ * title once started, its steps so far, the problems of each round trek mcp turned away in full
+ * or in part, whether
  * the trek was saved, and whether the user stopped it.
  */
 export type BuildProgress = Readonly<{
@@ -27,14 +28,21 @@ const NOTHING: BuildProgress = {
 
 const STARTED = /^started "(.*)": /
 const TREK_HAS = /; the trek has (.*)$/
-const REJECTED = "nothing was added:"
+/** How add_steps begins an answer that added none of the steps, the problems following. */
+export const NOTHING_ADDED = "nothing was added:"
+
+/** How add_steps goes on after the steps it added, when it couldn't add the others. */
+export const NOT_ADDED = "not added, to fix and add again:"
+
+// A round turned away, in full or in part: its problems follow, a line each.
+const isRejected = (line: string) => line === NOTHING_ADDED || line === NOT_ADDED
 
 // One of trek mcp's lines read into the progress so far; undefined for a line of no kind of its
 // own, such as one of a rejected round's problems, which each follow its first line.
 function withLine(progress: BuildProgress, line: string): BuildProgress | undefined {
   const started = STARTED.exec(line)
   const has = TREK_HAS.exec(line)
-  if (line === REJECTED) {
+  if (isRejected(line)) {
     return { ...progress, rejected: [...progress.rejected, []] }
   }
 
@@ -69,7 +77,7 @@ type Reading = Readonly<{ progress: BuildProgress; rejecting: boolean }>
 function read({ progress, rejecting }: Reading, line: string): Reading {
   const next = withLine(progress, line)
   if (next !== undefined) {
-    return { progress: next, rejecting: line === REJECTED }
+    return { progress: next, rejecting: isRejected(line) }
   }
 
   return { progress: rejecting && line !== "" ? withProblem(progress, line) : progress, rejecting }
