@@ -61,7 +61,7 @@ export function EditorPicker({ editors, current, onPick, onCancel, tint }: Props
     <box
       flexDirection="column"
       border={["top"]}
-      borderColor={tones.dim}
+      borderColor={tones.accent}
       style={{ paddingLeft: PADDING, paddingRight: PADDING, flexShrink: 0 }}
     >
       <text fg={COLOUR.text}>Step treks in:</text>

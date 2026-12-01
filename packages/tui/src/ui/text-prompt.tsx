@@ -38,7 +38,7 @@ export function TextPrompt({ question, initial, hint, onSubmit, onCancel }: Prop
     <box
       flexDirection="column"
       border={["top"]}
-      borderColor={tones.dim}
+      borderColor={tones.accent}
       style={{ paddingLeft: PADDING, paddingRight: PADDING, flexShrink: 0 }}
     >
       <box flexDirection="row">
