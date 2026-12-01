@@ -116,6 +116,12 @@ function Trigger({ trigger, width }: { trigger: Ends["trigger"]; width: number }
   )
 }
 
+// The route's widest, as the text above it, so a stop's place stays near its name.
+const ROUTE_WIDTH = 90
+
+// "1 stop", "9 stops".
+const stopsText = (count: number) => `${String(count)} stop${count === 1 ? "" : "s"}`
+
 // The trek's stops as the route map's call tree, none of them chosen, for the way it went.
 function Route({
   route,
@@ -136,7 +142,7 @@ function Route({
         chosen={-1}
         where={{ here: -1, next: undefined, running: [] }}
         folded={new Set()}
-        width={width}
+        width={Math.min(width, ROUTE_WIDTH)}
         height={route.length}
         tint={tint}
       />
@@ -166,7 +172,7 @@ export function End({
     <box flexDirection="column" style={{ flexGrow: 1 }}>
       <text>
         <span attributes={TextAttributes.BOLD}>End of trek</span>
-        <span fg={tones.dim}>{`${SEPARATOR}${String(view.count)} stops`}</span>
+        <span fg={tones.dim}>{`${SEPARATOR}${stopsText(view.count)}`}</span>
       </text>
       <text> </text>
       <Trigger trigger={ends.trigger} width={width} />
