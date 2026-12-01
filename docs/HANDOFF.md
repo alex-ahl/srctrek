@@ -1,5 +1,45 @@
 # Handoff
 
+## 2026-12-01 — The narration slid up under the code, and the route map to match
+
+**Done**
+
+- At a stop, the narration slides up under the code, across the screen: a dashed accent rule,
+  then the summary, at most 100 columns, the example's values in their tone without their markers,
+  and the flag's note behind its mark and severity in the flag's tone. A solid accent line runs
+  down the gutter beside the step's lines; as the stop opens, the code ends its step two lines over
+  the rule, and the line runs on, dashed, into it. A step too tall for that opens at its first line.
+  `space` slides the narration down to one line and back up, and it stays as it's left from stop
+  to stop. Where it would leave fewer than five lines of code, the summary is cut first.
+- The route map draws the chosen stop's narration the same way, under the tree, `space` shared with
+  the stops. In the call tree, the chosen row carries the solid line, dashed on down to the rule.
+- Beside the route, the column runs from the top and shows what the rows don't: the stop the chosen
+  one is reached from and the line its link cites, that line's code whole with the call lit, or
+  `guessed` where it cites none; where it goes after, when that isn't the next row; and its values,
+  under `PREDICTED, IN THIS EXAMPLE`. It takes 46 to 60 columns.
+- The column beside a stop's code takes about 30% of the terminal, 40 to 56 columns, the code
+  keeping at least 88. A predicted value gets what its line's code leaves.
+- A stop's summary beside the code shows its values without their markers. The route's title bar
+  says `r close`.
+- A panel that takes the keys slides up under a solid accent rule: add repos, the editor picker
+  (`STEP TREKS IN`, over the footer with its keys), the text prompt. The narration's rule is dashed;
+  the screen's frame is dim.
+
+**Next**
+
+- The line from the chosen row to the narration in the route's repos and files layouts.
+- A stop's predicted values under its narration, as the route's column shows them.
+- Plan C: several treks of one change, listed on its screen (`docs/design/trying.html`).
+- Changing the base branch the changes are measured against, from the landing page.
+- The older-guide screen capture.
+- Then Milestone 8: a first release, `v0.1.0-rc.1`; a clear error when an editor can't start
+  `trek serve`; the tester guide.
+- Later: a build started from an agent's own chat through `trek mcp` showing live on its change's
+  screen.
+- Parked: whether a failed build of a ready trek says so, rather than staying ready.
+- Parked: the landing page drawn at once from how it was last, then read again in place.
+- Parked: the "Start on" setting (DECISIONS 2026-11-25).
+
 ## 2026-11-28 — Evals in one script, a trek's text as it reads, polish
 
 **Done**
