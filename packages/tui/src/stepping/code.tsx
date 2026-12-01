@@ -164,8 +164,10 @@ function Line({
   const tones = useTones()
   const arrows = line.arrows === "" ? "" : `${GAP}${line.arrows}`
   const marks = arrows.length + (line.leadsNext ? CHIP_WIDTH : 0)
-  // values give way to the code, cut to what's left past its own room
-  const valueRoom = Math.min(MAX_VALUES, width - GUTTER - marks - MIN_CODE - GAP.length)
+  // values give way to the code: what's left past the line's code, and past MIN_CODE however
+  // short the code; dropped where too little is
+  const codeRoom = Math.max(MIN_CODE, line.text.trimEnd().length)
+  const valueRoom = Math.min(MAX_VALUES, width - GUTTER - marks - codeRoom - GAP.length)
   const values = line.values === "" || valueRoom < 8 ? "" : `${GAP}${fit(line.values, valueRoom)}`
   const ends = marks + values.length
   const runs = fittedSpans(

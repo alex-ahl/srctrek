@@ -9,12 +9,22 @@ import type { RouteStop } from "./route"
 import type { Near } from "./use-stepping"
 import { SEPARATOR } from "../ui/separator"
 
-// The column's width, beside the code on a terminal wide enough to spare it.
-export const SIDE_WIDTH = 40
+// The column's share of a terminal wide enough to spare it, between these widths; the code keeps
+// at least its own line and a value beside it.
+const SIDE_SHARE = 0.3
+const SIDE_LEAST = 40
+const SIDE_MOST = 56
+const CODE_KEPT = 88
 // Its line apart from the code, and the room after it.
 const EDGE = 1
 const GAP = 2
-const ROOM = SIDE_WIDTH - EDGE - GAP
+
+/** The column's width beside code `width` wide in all. */
+export const sideWidth = (width: number) =>
+  Math.max(SIDE_LEAST, Math.min(SIDE_MOST, Math.round(width * SIDE_SHARE), width - CODE_KEPT))
+
+// The room for the column's text, inside its line and gap.
+const roomIn = (side: number) => side - EDGE - GAP
 // What a stop says, beside the code, before it's cut.
 const SUMMARY_LINES = 3
 
@@ -43,15 +53,15 @@ function cutLine(line: readonly TextPart[], width: number): TextPart[] {
 
 // What a stop says, its values set apart, in at most a few lines, the last ending in … where it's
 // cut.
-function cutSummary(summary: string): TextPart[][] {
-  const lines = wrapValues(summary, ROOM)
+function cutSummary(summary: string, room: number): TextPart[][] {
+  const lines = wrapValues(summary, room)
   if (lines.length <= SUMMARY_LINES) {
     return lines
   }
 
   const shown = lines.slice(0, SUMMARY_LINES)
   const last = shown.pop() ?? []
-  return [...shown, [...cutLine(last, ROOM - 1), { text: "…", value: false }]]
+  return [...shown, [...cutLine(last, room - 1), { text: "…", value: false }]]
 }
 
 function Heading({ title, letter }: { title: string; letter: string }) {
@@ -68,7 +78,7 @@ function Heading({ title, letter }: { title: string; letter: string }) {
 
 // Where a neighbouring stop is: "this file  ¦  line 40" in the stop's own file, else its repo and
 // path, cut from the left so the folder and file show.
-function PlaceLine({ stop, from }: { stop: RouteStop; from: RouteStop }) {
+function PlaceLine({ stop, from, room }: { stop: RouteStop; from: RouteStop; room: number }) {
   const tones = useTones()
   if (stop.repo === from.repo && stop.file === from.file) {
     return <text fg={tones.dim}>{`this file${SEPARATOR}line ${String(stop.line)}`}</text>
@@ -79,7 +89,7 @@ function PlaceLine({ stop, from }: { stop: RouteStop; from: RouteStop }) {
     <text>
       <span fg={tones.dim}>{repo}</span>
       <span fg={COLOUR.text}>
-        {fitPath(`${stop.file}:${String(stop.line)}`, ROOM - repo.length)}
+        {fitPath(`${stop.file}:${String(stop.line)}`, room - repo.length)}
       </span>
     </text>
   )
@@ -112,24 +122,26 @@ function Neighbour({
   stop,
   from,
   full,
+  room,
 }: {
   how: string
   stop: RouteStop
   from: RouteStop
   full: boolean
+  room: number
 }) {
   const tones = useTones()
-  const summary = full ? cutSummary(stop.summary) : []
+  const summary = full ? cutSummary(stop.summary, room) : []
 
   return (
     <>
       <text>
         <span fg={tones.dim}>{`${how} `}</span>
         <span fg={COLOUR.text} attributes={TextAttributes.BOLD}>
-          {fit(stop.name, Math.max(1, ROOM - how.length - 1))}
+          {fit(stop.name, Math.max(1, room - how.length - 1))}
         </span>
       </text>
-      <PlaceLine stop={stop} from={from} />
+      <PlaceLine stop={stop} from={from} room={room} />
       {summary.map((line, i) => (
         <text key={i} fg={COLOUR.text} attributes={TextAttributes.ITALIC}>
           <Valued line={line} />
@@ -152,7 +164,16 @@ function PastLine({ near }: { near: Near }) {
 }
 
 /** Beside the code: where n goes and where p goes back to, the next one in full. */
-export function Side({ route, near }: { route: readonly RouteStop[]; near: Near }) {
+export function Side({
+  route,
+  near,
+  width,
+}: {
+  route: readonly RouteStop[]
+  near: Near
+  width: number
+}) {
+  const room = roomIn(width)
   const tones = useTones()
   const here = route[near.at]
   const after = route[near.next ?? -1]
@@ -163,14 +184,14 @@ export function Side({ route, near }: { route: readonly RouteStop[]; near: Near 
       flexDirection="column"
       border={["left"]}
       borderColor={tones.dim}
-      style={{ width: SIDE_WIDTH, paddingLeft: GAP, flexShrink: 0 }}
+      style={{ width, paddingLeft: GAP, flexShrink: 0 }}
     >
       <Heading title="NEXT" letter="n" />
       {after === undefined || here === undefined ? (
         <text fg={tones.dim}>the end of the trek</text>
       ) : (
         <>
-          <Neighbour how={howNext(here, after)} stop={after} from={here} full />
+          <Neighbour how={howNext(here, after)} stop={after} from={here} full room={room} />
           <PastLine near={near} />
         </>
       )}
@@ -180,7 +201,7 @@ export function Side({ route, near }: { route: readonly RouteStop[]; near: Near 
       {before === undefined || here === undefined ? (
         <text fg={tones.dim}>the overview</text>
       ) : (
-        <Neighbour how={howBack(here, before)} stop={before} from={here} full={false} />
+        <Neighbour how={howBack(here, before)} stop={before} from={here} full={false} room={room} />
       )}
     </box>
   )

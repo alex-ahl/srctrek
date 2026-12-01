@@ -11,7 +11,7 @@ import { Code, useFileText } from "./code"
 import { type Layout, type Place, atStop, movedPlace, windowOf } from "./lines"
 import { NarrationSheet, SHEET_CHROME, narrationLines, sheetRows } from "./narration"
 import { End, Overview } from "./ends"
-import { SIDE_WIDTH, Side } from "./side"
+import { Side, sideWidth } from "./side"
 import { type Move, type Near, type Stepping, useStepping } from "./use-stepping"
 import { type Layer, LayerView, layerKeys, layerWhere, lookedOn, useLayer } from "./layers"
 import type { RouteStop } from "./route"
@@ -88,7 +88,8 @@ const nextFolded = (view: StepView, route: readonly RouteStop[], near: Near) =>
 function StepBody(props: BodyProps & { view: StepView }) {
   const { view, route, near, width, height, place, onLayout, over, tint, narrationOpen } = props
   const side = width >= SIDE_FROM_WIDTH
-  const code = side ? width - SIDE_WIDTH : width
+  const beside = sideWidth(width)
+  const code = side ? width - beside : width
   // no room beside the code: the call stack on a line over it
   const room = side ? height : height - 1
   const drawn = over(code, room)
@@ -116,7 +117,7 @@ function StepBody(props: BodyProps & { view: StepView }) {
             tint={tint}
           />
         )}
-        {side && <Side route={route} near={near} />}
+        {side && <Side route={route} near={near} width={beside} />}
       </box>
       {drawn === undefined && (
         <NarrationSheet
