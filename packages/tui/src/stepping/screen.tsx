@@ -136,12 +136,24 @@ function StepBody(props: BodyProps & { view: StepView }) {
   )
 }
 
-// The title bar's right side at a step: its repo, and its file at the cursor's line.
-function whereText(view: SessionView, cursor: number | undefined): string {
-  return view.kind === "step"
-    ? `${view.repo}  ${view.file}:${String(cursor ?? view.start_line)}`
-    : ""
+// The title bar's right side at a step: its repo, in a trek through several, and its file at the
+// cursor's line.
+function whereText(
+  view: SessionView,
+  cursor: number | undefined,
+  route: readonly RouteStop[],
+): string {
+  if (view.kind !== "step") {
+    return ""
+  }
+
+  const repo = throughRepos(route) ? `${view.repo}  ` : ""
+  return `${repo}${view.file}:${String(cursor ?? view.start_line)}`
 }
+
+// Whether the trek goes through more than one repo, so which one a stop is in says something.
+const throughRepos = (route: readonly RouteStop[]) =>
+  new Set(route.map((stop) => stop.repo)).size > 1
 
 // The call made on the cursor's line, to step into; none puts into on the first not visited.
 function callAt(view: SessionView | undefined, cursor: number | undefined): string | undefined {
@@ -162,11 +174,12 @@ function stopText(view: SessionView, route: readonly RouteStop[]): string {
   return `  ${String(view.number)} / ${String(view.count)}${inRepo(route, view.id)}${flagsAhead(route, view.id)}`
 }
 
-// "  ¦  api 2 of 5": the stop's place among the stops of its repo, between hops.
+// "  ¦  api 2 of 5": the stop's place among the stops of its repo, between hops; nothing in a trek
+// through one repo, where it's the stop's number again.
 function inRepo(route: readonly RouteStop[], here: string): string {
   const at = route.findIndex((stop) => stop.id === here)
   const stop = route[at]
-  if (stop === undefined) {
+  if (stop === undefined || !throughRepos(route)) {
     return ""
   }
 
@@ -467,7 +480,7 @@ function StepTitle({
   note: string
 }) {
   const tones = useTones()
-  const where = note !== "" ? note : view === undefined ? "" : whereText(view, cursor)
+  const where = note !== "" ? note : view === undefined ? "" : whereText(view, cursor, route)
   return (
     <TitleBar
       left={
