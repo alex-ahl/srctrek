@@ -35,6 +35,9 @@ type Props = {
   onBack: () => void
   // the step's lines' background, when the terminal's colours are known
   tint: RGBA | undefined
+  // the trek's overview before its first stop, where nothing showed it before stepping; else p
+  // goes nowhere from the first stop
+  overview: boolean
 }
 
 // Beside the code from this width.
@@ -74,6 +77,8 @@ type BodyProps = {
   details: DetailsActions | undefined
   // where the trek starts and ends, for its end
   ends: Ends | undefined
+  // the overview before the first stop, for p from it
+  overview: boolean
 }
 
 function Body(props: BodyProps) {
@@ -107,7 +112,7 @@ function EndBody(props: BodyProps & { view: EndView }) {
         width={side ? width - beside - 2 : width}
         tint={tint}
       />
-      {side && <Side route={route} near={near} width={beside} />}
+      {side && <Side route={route} near={near} width={beside} overview={props.overview} />}
     </box>
   )
 }
@@ -199,7 +204,7 @@ function StepBody(props: BodyProps & { view: StepView }) {
             tint={tint}
           />
         )}
-        {side && <Side route={route} near={near} width={beside} />}
+        {side && <Side route={route} near={near} width={beside} overview={props.overview} />}
       </box>
       {sheet(joined)}
     </box>
@@ -298,10 +303,10 @@ function useCursor(height: number) {
 
 // The footer at a stop: where n goes, back, the narration, the route, and details; ? lists the
 // rest.
-function stepHints(next: string, narrationOpen: boolean): readonly KeyHint[] {
+function stepHints(next: string, narrationOpen: boolean, back: boolean): readonly KeyHint[] {
   return [
     { key: "n", does: next },
-    { key: "p", does: "back" },
+    ...(back ? [{ key: "p", does: "back" }] : []),
     { key: "space", does: narrationOpen ? "hide" : "narration" },
     { key: "r", does: "route" },
     { key: "d", does: "details" },
@@ -469,11 +474,18 @@ function useActions(
   toStop: () => void,
   close: () => void,
   editor: string | undefined,
+  overview: boolean,
 ) {
   const renderer = useRenderer()
   const view = stepping.kind === "open" ? stepping.view : undefined
-  // a move lands on the new stop, wherever the cursor was; into takes the call on its line
+  // a move lands on the new stop, wherever the cursor was; into takes the call on its line; back
+  // from the first stop only where there's an overview to go back to
   const move = (to: Move) => {
+    const first = stepping.kind === "open" && stepping.near.previous === undefined
+    if (to === "previous" && first && !overview) {
+      return
+    }
+
     if (stepping.kind === "open") {
       stepping.move(to, to === "into" ? callAt(view, place?.cursor) : undefined)
       toStop()
@@ -515,6 +527,8 @@ function footerKeys(
   view: SessionView | undefined,
   next: string,
   narrationOpen: boolean,
+  // p goes somewhere from here
+  back: boolean,
 ): readonly KeyHint[] {
   if (layer !== undefined) {
     return layerKeys(layer, narrationOpen)
@@ -524,7 +538,7 @@ function footerKeys(
     return OVERVIEW_HINTS
   }
 
-  return view?.kind === "end" ? END_HINTS : stepHints(next, narrationOpen)
+  return view?.kind === "end" ? END_HINTS : stepHints(next, narrationOpen, back)
 }
 
 // While the step's details are open, what they do: go to a step and back to the code, open a
@@ -620,12 +634,19 @@ function Main({ stepping, children }: { stepping: Stepping; children: ReactNode 
  * values, and arrows, and the call stack beside it; before the first, the overview; after the
  * last, the outcome and the flags.
  */
-export function SteppingScreen({ root, name, title, editor, onBack, tint }: Props) {
+export function SteppingScreen({ root, name, title, editor, onBack, tint, overview }: Props) {
   const { width, height } = useTerminalDimensions()
   const stepping = useStepping(root, name)
   const { place, cursorKeys, onLayout, toStop } = useCursor(height)
   const { layer, open, close } = useLayer()
-  const { view, move, back, edit, cursor } = useActions(stepping, place, toStop, close, editor)
+  const { view, move, back, edit, cursor } = useActions(
+    stepping,
+    place,
+    toStop,
+    close,
+    editor,
+    overview,
+  )
 
   const [note, setNote] = useState("")
   // slid down, it stays down from stop to stop
@@ -691,12 +712,23 @@ export function SteppingScreen({ root, name, title, editor, onBack, tint }: Prop
               tint={tint}
               narrationOpen={narrationOpen}
               ends={opened?.ends}
+              overview={overview}
               details={detailsActions(layer, opened, open, close, back)}
             />
           )}
         </OrKeysHelp>
       </Main>
-      <Footer keys={help.footer(footerKeys(layer, view, nextWords(opened), narrationOpen))} />
+      <Footer
+        keys={help.footer(
+          footerKeys(
+            layer,
+            view,
+            nextWords(opened),
+            narrationOpen,
+            overview || opened?.near.previous !== undefined,
+          ),
+        )}
+      />
     </box>
   )
 }

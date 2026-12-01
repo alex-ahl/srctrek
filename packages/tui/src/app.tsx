@@ -286,6 +286,7 @@ export function App(props: Props) {
           title={titleOf(entries, shown.name)}
           onBack={back}
           tint={tint}
+          overview={false}
         />
       )
     }

@@ -5,7 +5,8 @@ import { type Screen, frameAfter } from "../support/keys"
 
 type Input = Parameters<Parameters<typeof frameAfter>[1]>[0]
 
-function stepping(root: string) {
+// The stepping screen as the app opens it, from a change's screen, which showed the overview.
+function stepping(root: string, overview = false) {
   return (
     <SteppingScreen
       root={root}
@@ -14,6 +15,7 @@ function stepping(root: string) {
       editor={undefined}
       onBack={() => undefined}
       tint={undefined}
+      overview={overview}
     />
   )
 }
@@ -31,10 +33,10 @@ test("opens on the first stop", async () => {
   expect(frame).toContain("1 / 3")
 })
 
-test("p from the first stop shows the overview", async () => {
+test("p from the first stop shows the overview, where nothing showed it before", async () => {
   const root = await repoWithTrek()
   const frame = await frameAfter(
-    stepping(root),
+    stepping(root, true),
     async (input, screen) => {
       await screen.shows("1 / ")
       input.pressKey("p")
@@ -47,6 +49,24 @@ test("p from the first stop shows the overview", async () => {
   expect(frame).toContain("3 stops")
   expect(frame).not.toContain("1 / 3")
   expect(frame).toContain("n: the first stop  ¦  r: route  ¦  ?: keys")
+})
+
+test("p from the first stop goes nowhere where the change's screen showed the overview", async () => {
+  const root = await repoWithTrek()
+  const frame = await frameAfter(
+    stepping(root),
+    async (input, screen) => {
+      await screen.shows("1 / ")
+      input.pressKey("p")
+      await screen.drawn()
+    },
+    120,
+    30,
+  )
+
+  expect(frame).toContain("1 / 3")
+  expect(frame).toContain("nothing: the trek starts here")
+  expect(frame).not.toContain("p: back")
 })
 
 test("the first stop shows its file, the narration under it, and where n and p go", async () => {
@@ -66,9 +86,9 @@ test("the first stop shows its file, the narration under it, and where n and p g
   expect(frame).toMatch(/└╌+ *\n +main calls pay/)
   expect(frame).toContain("NEXT  n")
   expect(frame).toMatch(/into pay /)
-  expect(frame).toMatch(/PREVIOUS  p\s+.*\n.*the overview/)
+  expect(frame).toMatch(/PREVIOUS  p\s+.*\n.*nothing: the trek starts here/)
   expect(frame).toMatch(/1 ▶ +const total = pay\(\) +→ \[n\] /)
-  expect(frame).toContain("n: into pay  ¦  p: back  ¦  space: hide  ¦  r: route")
+  expect(frame).toContain("n: into pay  ¦  space: hide  ¦  r: route")
 })
 
 test("space slides the narration down to one line, the start of its summary", async () => {
@@ -281,7 +301,7 @@ test("← in the route folds a call's stops into its row, and n then steps past 
   expect(map).toMatch(/▶  1  ▸ main\.ts:1  2 stops/)
   expect(map).not.toMatch(/│ pay\.ts:1/)
   expect(after).toContain("the end of the trek")
-  expect(after).toContain("n: the end  ¦  p: back")
+  expect(after).toContain("n: the end  ¦  space: hide")
 })
 
 test("tab in the route lays the stops out by repo, then as a tree of their files", async () => {

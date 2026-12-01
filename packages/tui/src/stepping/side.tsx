@@ -220,10 +220,13 @@ export function Side({
   route,
   near,
   width,
+  overview,
 }: {
   route: readonly RouteStop[]
   near: Near
   width: number
+  // the overview before the first stop, which p goes back to
+  overview: boolean
 }) {
   const room = roomIn(width)
   const repos = throughRepos(route)
@@ -244,7 +247,7 @@ export function Side({
         <Heading title="PREVIOUS" letter="p" />
       </box>
       {before === undefined ? (
-        <text fg={tones.dim}>the overview</text>
+        <text fg={tones.dim}>{overview ? "the overview" : "nothing: the trek starts here"}</text>
       ) : (
         <Neighbour
           how={here === undefined ? "the last stop," : howBack(here, before)}
