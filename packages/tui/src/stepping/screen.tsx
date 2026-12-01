@@ -18,6 +18,7 @@ import { Side, sideWidth } from "./side"
 import { type Ends, type Move, type Near, type Stepping, useStepping } from "./use-stepping"
 import { type Layer, LayerView, layerKeys, layerWhere, lookAt, lookedOn, useLayer } from "./layers"
 import { type RouteStop, throughRepos } from "./route"
+import { viewsOf } from "./route-keys"
 import { type Look, calledOn, definitionsOf, nearestFirst } from "./peek"
 import { openAtLine } from "../editors/editors"
 import { nextText } from "./next"
@@ -527,6 +528,7 @@ const END_HINTS: readonly KeyHint[] = [
 // What the footer offers: what's open's keys, the overview's, the end's, else a stop's.
 function footerKeys(
   stepping: Stepping,
+  route: readonly RouteStop[],
   layer: Layer | undefined,
   view: SessionView | undefined,
   next: string,
@@ -540,7 +542,7 @@ function footerKeys(
   }
 
   if (layer !== undefined) {
-    return layerKeys(layer, narrationOpen)
+    return layerKeys(layer, narrationOpen, viewsOf(route))
   }
 
   if (view?.kind === "overview") {
@@ -731,6 +733,7 @@ export function SteppingScreen({ root, name, title, editor, onBack, tint, overvi
         keys={help.footer(
           footerKeys(
             stepping,
+            route,
             layer,
             view,
             nextWords(opened),

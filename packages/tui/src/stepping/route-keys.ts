@@ -1,16 +1,21 @@
 import { useKeyboard } from "@opentui/react"
 import { useState } from "react"
-import { type RouteStop, insideOf } from "./route"
+import { type RouteStop, insideOf, throughRepos } from "./route"
 import { type TrekFile, filesOf, stopFor } from "./route-files"
 import { type Narrow, WHOLE, narrowed, shownOf } from "./route-narrow"
 
 /** How the map lays the stops out: as a call tree, in a column per repo, or by file. */
 export type MapView = "calls" | "repos" | "files"
 
-const VIEWS: readonly MapView[] = ["calls", "repos", "files"]
+/** The views tab goes through: by repo only in a trek through several, where it says something. */
+export const viewsOf = (route: readonly RouteStop[]): readonly MapView[] =>
+  throughRepos(route) ? ["calls", "repos", "files"] : ["calls", "files"]
 
 // The view tab goes to after `view`.
-const nextView = (view: MapView): MapView => VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length] ?? view
+function nextView(view: MapView, route: readonly RouteStop[]): MapView {
+  const views = viewsOf(route)
+  return views[(views.indexOf(view) + 1) % views.length] ?? view
+}
 
 // The stop `by` files from the chosen stop's file, as that file stands for it; the chosen stop when
 // there's no file there.
@@ -102,7 +107,7 @@ export function useMapKeys({ route, at, folded, onFold, onGo, onClose, onNarrati
     ["escape", () => (narrowed(narrow) ? setNarrow(WHOLE) : onClose())],
     ["r", onClose],
     ["space", onNarration],
-    ["tab", () => setView(nextView(view))],
+    ["tab", () => setView(nextView(view, route))],
     ["down", () => step(1)],
     ["j", () => step(1)],
     ["up", () => step(-1)],

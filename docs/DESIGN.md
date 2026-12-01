@@ -329,8 +329,8 @@ the same way, with a dim `¦` and room around it: `3 commits  ¦  yours`.
   `←` folds the chosen call's stops into its row and `→` unfolds it; `n` and `p` step past what's
   folded, and the side says how many stops they pass. `c` and `f` show only changed or flagged
   stops, `/` finds stops by name, and esc shows them all again. `tab` lays the stops out in a
-  column per repo, then as a tree of the trek's files: each repo, its folders each on one line,
-  each file with its stops, `▶` and `n` on the files the trek is in and goes to; there `↑`/`↓`
+  column per repo, in a trek through several, then as a tree of the trek's files: each repo, its
+  folders each on one line, each file with its stops, `▶` and `n` on the files the trek is in and goes to; there `↑`/`↓`
   choose a file and its stop shows beside it. Enter goes to the chosen stop.
 - **Stepping,** as good as in the editors: `enter` starts it from a change's screen, at the trek's
   first stop. At a step, its file with the step's lines tinted, change signs in the gutter,
@@ -360,7 +360,7 @@ the same way, with a dim `¦` and room around it: `3 commits  ¦  yours`.
 | Code as it is     | `enter` step a way in's trek · `b` build it · `B` find the ways in again · `?` keys · `esc` back                                                                                                                                                                     |
 | Settings          | `j`/`k` choose · `enter` change · `y` copy the agent request · `esc` back                                                                                                                                                                                            |
 | Build view        | `tab` the log · `←`/`→` older, newer build · `x` stop · `b` build again · `esc` back                                                                                                                                                                                 |
-| Route map         | `↑`/`↓` move · `enter` go to the stop · `←`/`→` fold · `c`/`f` changed, flagged · `/` find · `tab` calls, repos, files · `r` close                                                                                                                                   |
+| Route map         | `↑`/`↓` move · `enter` go to the stop · `←`/`→` fold · `c`/`f` changed, flagged · `/` find · `tab` calls, repos (several only), files · `r` close                                                                                                                    |
 | Stepping          | `n`/`p` next, previous · `i` into the call on the cursor's line · `o` out · `O` over ·                                                                                                                                                                               |
 |                   | `↑`/`↓` the cursor · `.` back to the stop · `enter` look at the cursor's call, `←`/`→` its other places · `d`                                                                                                                                                        |
 |                   | details · `D` the change · `r` route map · `e` your editor · `?` keys · `q` back                                                                                                                                                                                     |

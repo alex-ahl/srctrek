@@ -304,7 +304,7 @@ test("← in the route folds a call's stops into its row, and n then steps past 
   expect(after).toContain("n: the end  ¦  space: hide")
 })
 
-test("tab in the route lays the stops out by repo, then as a tree of their files", async () => {
+test("tab in the route of a trek through one repo lays the stops out as a tree of their files", async () => {
   const root = await repoWithTwoCalls()
   const frame = await frameAfter(
     stepping(root),
@@ -313,17 +313,14 @@ test("tab in the route lays the stops out by repo, then as a tree of their files
       input.pressKey("r")
       await screen.shows("running at ▶")
       input.pressTab()
-      await screen.drawn()
-      input.pressTab()
-      await screen.shows("tab: calls, repos, files")
+      await screen.shows(/▶ +main\.ts +1 \+/)
     },
     120,
     24,
   )
 
-  expect(frame).toMatch(/▶ +main\.ts +1 \+/)
   expect(frame).toMatch(/n +pay\.ts +2 \+/)
-  expect(frame).toContain("tab: calls, repos, files")
+  expect(frame).toContain("tab: calls, files")
 })
 
 test("a hop says what carries it, beside the code and in the route", async () => {

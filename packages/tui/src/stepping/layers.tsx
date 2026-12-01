@@ -6,6 +6,7 @@ import { ChangeAside, FileAside } from "./aside"
 import type { DiffLine } from "./change"
 import type { Look } from "./peek"
 import { RouteMap } from "./route-map"
+import type { MapView } from "./route-keys"
 import type { Stepping } from "./use-stepping"
 import { SEPARATOR } from "../ui/separator"
 
@@ -42,7 +43,6 @@ const LAYER_KEYS: Readonly<Record<Layer["kind"], readonly KeyHint[]>> = {
     { key: "←/→", does: "fold" },
     { key: "c/f", does: "changed, flagged" },
     { key: "/", does: "find" },
-    { key: "tab", does: "calls, repos, files" },
     { key: "r", does: "close" },
   ],
   look: [
@@ -56,9 +56,13 @@ const OTHER_LOOKS: KeyHint = { key: "←/→", does: "other places" }
 
 /**
  * The keys a layer offers, for the footer: ←/→ too on a look found in several places, space on the
- * route for its narration.
+ * route for its narration, and tab for the route's views.
  */
-export function layerKeys(layer: Layer, narrationOpen: boolean): readonly KeyHint[] {
+export function layerKeys(
+  layer: Layer,
+  narrationOpen: boolean,
+  views: readonly MapView[],
+): readonly KeyHint[] {
   if (layer.kind === "look" && layer.looks.length > 1) {
     return [OTHER_LOOKS, ...LAYER_KEYS.look]
   }
@@ -66,7 +70,8 @@ export function layerKeys(layer: Layer, narrationOpen: boolean): readonly KeyHin
   if (layer.kind === "route") {
     // before close, so a narrow footer gives it up first
     const narration = { key: "space", does: narrationOpen ? "hide" : "narration" }
-    return [...LAYER_KEYS.route.slice(0, -1), narration, ...LAYER_KEYS.route.slice(-1)]
+    const tab = { key: "tab", does: views.join(", ") }
+    return [...LAYER_KEYS.route.slice(0, -1), tab, narration, ...LAYER_KEYS.route.slice(-1)]
   }
 
   return LAYER_KEYS[layer.kind]
