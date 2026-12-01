@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { runGit } from "../git/run"
 
 /**
  * An open pull request to choose: its number, title, author, link, whether it waits on your
@@ -152,6 +153,13 @@ function repoName(cwd: string, gh: string): Promise<string> {
   return named
 }
 
+// A repo with no remote has no pull requests to ask gh for; where git can't say, gh is asked, and
+// says why it can't list them.
+async function hasRemote(cwd: string): Promise<boolean> {
+  const remotes = await runGit(cwd, ["remote"]).catch(() => undefined)
+  return remotes !== ""
+}
+
 // The open pull requests, those waiting on the user's review, and the user's own, in one query.
 async function listed(cwd: string, gh: string) {
   const repo = await repoName(cwd, gh)
@@ -174,10 +182,14 @@ async function listed(cwd: string, gh: string) {
  * The open pull requests of the repo at `cwd`, through the user's own gh: every one waiting on
  * their review, however old, then their own, then the most recent of the rest, newest first, as gh
  * lists them.
- * Throws with gh's own words when it can't list them (not installed, not logged in, not a GitHub
- * repo).
+ * None for a repo with no remote. Throws with gh's own words when it can't list them (not
+ * installed, not logged in, not a GitHub repo).
  */
 export async function openPullRequests(cwd: string, gh = "gh"): Promise<OpenPullRequest[]> {
+  if (!(await hasRemote(cwd))) {
+    return []
+  }
+
   const { all, waiting, own } = await listed(cwd, gh)
   const requested = waiting.map(openPullRequest({ reviewRequested: true, mine: false }))
   const numbers = new Set(requested.map((pr) => pr.number))

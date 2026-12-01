@@ -3,7 +3,7 @@ import { chmod, readFile, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { openPullRequests, pullRequestOf } from "../../src"
 import { rejection } from "../support/rejection"
-import { tempDir } from "@srctrek/testing"
+import { makeRepo, tempDir } from "@srctrek/testing"
 
 const LISTED = [
   {
@@ -158,6 +158,13 @@ describe("openPullRequests", () => {
     await openPullRequests(repo, gh)
 
     expect((await calls()).split("repo view")).toHaveLength(2)
+  })
+
+  test("has none for a repo with no remote, without asking gh", async () => {
+    const { gh, calls } = await ghListing({ listed: LISTED })
+
+    expect(await openPullRequests(await makeRepo(), gh)).toEqual([])
+    expect(await calls().catch(() => "")).toBe("")
   })
 
   test("says what gh said when it can't list them", async () => {
