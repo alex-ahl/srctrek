@@ -1,3 +1,4 @@
+import { BorderChars } from "@opentui/core"
 import { type StepView, type TextPart, withoutMarkers } from "@srctrek/core"
 import { SEPARATOR } from "../ui/separator"
 import { fit } from "../ui/text"
@@ -149,5 +150,22 @@ export function NarrationSheet({
         <SlidDown view={view} width={width} />
       )}
     </box>
+  )
+}
+
+/** The dashed line down from what the narration tells of, to the sheet's rule. */
+export const RUN = "╎"
+const RUN_BORDER = { ...BorderChars.single, vertical: RUN }
+
+/** The dashed line on down to the sheet's rule, through whatever rows are left above it. */
+export function RunOn() {
+  const tones = useTones()
+  return (
+    <box
+      style={{ flexGrow: 1 }}
+      border={["left"]}
+      borderColor={tones.accent}
+      customBorderChars={RUN_BORDER}
+    />
   )
 }

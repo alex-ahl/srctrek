@@ -3,6 +3,7 @@ import { fit } from "../ui/text"
 import { COLOUR, type Tone, useTones } from "../ui/theme"
 import { FLAGS } from "./flags"
 import { type RouteStop, insideOf } from "./route"
+import { RUN, RunOn } from "./narration"
 
 // The mark and number before a stop's tree, and its place, change and flag after it.
 const LEAD = 6
@@ -80,6 +81,7 @@ export function TreeRow({
   at,
   where,
   chosen,
+  edge = "",
   folded,
   width,
   tint,
@@ -88,6 +90,8 @@ export function TreeRow({
   at: number
   where: Where
   chosen: boolean
+  // before the row, the chosen one's line down to the narration, as a stop's step has
+  edge?: string
   // the stops under it folded away, how many
   folded: number | undefined
   width: number
@@ -105,7 +109,15 @@ export function TreeRow({
   const fold = folded === undefined ? "" : "▸ "
   const hidden = folded === undefined ? "" : `  ${String(folded)} stop${folded === 1 ? "" : "s"}`
   const room =
-    width - LEAD - PLACE - MARKS - guides.length * 2 - hop.length - fold.length - hidden.length
+    width -
+    edge.length -
+    LEAD -
+    PLACE -
+    MARKS -
+    guides.length * 2 -
+    hop.length -
+    fold.length -
+    hidden.length
   const tone = nameTone(stop, at, where)
   const carrier = carrierOf(stop)
   const name = fit(stop.name, Math.max(1, room - carrier.length))
@@ -115,6 +127,7 @@ export function TreeRow({
       style={{ flexShrink: 0, ...(chosen && tint !== undefined ? { backgroundColor: tint } : {}) }}
     >
       <text fg={COLOUR.text}>
+        <span fg={tones.accent}>{edge}</span>
         <span fg={tones.accent} attributes={TextAttributes.BOLD}>
           {markOf(stop, at, where)}
         </span>
@@ -148,7 +161,19 @@ export function windowOf(count: number, chosen: number, height: number) {
   return { first, last: first + height }
 }
 
-/** The stops shown as a call tree, the chosen one kept in view, folded calls on a row each. */
+// The line before a row: solid on the chosen one, dashed on those under it, on to the narration.
+function edgeOf(row: number, chosen: number): string {
+  if (row === chosen) {
+    return "┃"
+  }
+
+  return chosen >= 0 && row > chosen ? RUN : " "
+}
+
+/**
+ * The stops shown as a call tree, the chosen one kept in view, folded calls on a row each; a line
+ * from the chosen one down to the narration under the route.
+ */
 export function CallTree({
   route,
   shown,
@@ -171,21 +196,25 @@ export function CallTree({
   const { first, last } = windowOf(shown.length, Math.max(0, shown.indexOf(chosen)), height)
   const under = (index: number) =>
     folded.has(route[index]?.id ?? "") ? insideOf(route, index) : undefined
+  const rows = shown.slice(first, last)
+  const chosenRow = rows.indexOf(chosen)
 
   return (
     <box flexDirection="column" style={{ width, flexShrink: 0 }}>
-      {shown.slice(first, last).map((index) => (
+      {rows.map((index, row) => (
         <TreeRow
           key={route[index]?.id ?? index}
           route={route}
           at={index}
           where={where}
           chosen={index === chosen}
+          edge={edgeOf(row, chosenRow)}
           folded={under(index)}
           width={width}
           tint={tint}
         />
       ))}
+      {chosenRow >= 0 && <RunOn />}
     </box>
   )
 }

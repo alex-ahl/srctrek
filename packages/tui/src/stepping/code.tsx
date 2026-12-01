@@ -1,10 +1,11 @@
-import { BorderChars, RGBA, TextAttributes } from "@opentui/core"
+import { RGBA, TextAttributes } from "@opentui/core"
 import type { StepView } from "@srctrek/core"
 import { useEffect, useState } from "react"
 import { fit } from "../ui/text"
 import { COLOUR, useTones } from "../ui/theme"
 import { type CodeLine, GUTTER, type Layout, type Place, codeLines } from "./lines"
 import { type Span, fittedSpans, useHighlighted } from "./highlight"
+import { RUN, RunOn } from "./narration"
 import { SEPARATOR } from "../ui/separator"
 // The code's own room on a line, before predicted values beside it get any.
 const MIN_CODE = 40
@@ -271,23 +272,5 @@ export function Code({
       {joined && <RunOn />}
       {view.start_line > last && <AwayNote view={view} first={first} last={last} />}
     </box>
-  )
-}
-
-// The gutter's dashed line from the step down to the narration's rule.
-const RUN = "╎"
-const RUN_BORDER = { ...BorderChars.single, vertical: RUN }
-
-// The gutter's line on down to the narration's rule, through whatever rows the side holds open
-// under a short file.
-function RunOn() {
-  const tones = useTones()
-  return (
-    <box
-      style={{ flexGrow: 1 }}
-      border={["left"]}
-      borderColor={tones.accent}
-      customBorderChars={RUN_BORDER}
-    />
   )
 }
