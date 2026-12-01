@@ -221,6 +221,16 @@ test("a change asked for that can't be opened says why, and esc goes to the land
   expect(frame).toContain("pull requests")
 })
 
+test("with no agent set, b on a change opens the settings to set one", async () => {
+  const frame = await narrow(app(".", OWN_CHANGE), async (input, on) => {
+    await on.shows("b: set an agent")
+    input.pressKey("b")
+    await on.shows("Agent")
+  })
+
+  expect(frame).toContain("srctrek › settings")
+})
+
 test("enter steps a ready trek from its first stop, and q comes back to the change", async () => {
   const root = await repoWithTrek()
   const open = () => Promise.resolve(changeWith(() => Promise.resolve(ready)))

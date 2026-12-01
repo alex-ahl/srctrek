@@ -175,6 +175,7 @@ export function App(props: Props) {
           },
     editorFirst: chosenEditor !== undefined,
     build: change?.build,
+    settings: () => open({ kind: "settings" }),
     stop: sources.stopBuild,
     builds: (name) => open({ kind: "builds", name, change }),
     addRepo: sources.addRepo,

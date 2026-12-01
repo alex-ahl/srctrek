@@ -13,8 +13,9 @@ export type ChangeActions = Readonly<{
   editor: Readonly<{ label: string; open: (name: string) => void }> | undefined
   // the settings choose the editor: enter opens it, and n steps here
   editorFirst: boolean
-  // absent when no agent is set
+  // absent when no agent is set; the build key then opens the settings, where one is set
   build: (() => Promise<void>) | undefined
+  settings: () => void
   stop: (name: string) => Promise<void>
   builds: ((name: string) => void) | undefined
   // adds a proposed repo at `location`, or where the agent found it
@@ -115,9 +116,9 @@ function trekHints(context: KeyContext, actions: ChangeActions): KeyHint[] {
   const verb = verbOf(context)
   const { proposal } = context
   return [
-    ...(verb === undefined || actions.build === undefined
+    ...(verb === undefined
       ? []
-      : [{ key: buildKey(context), does: verb }]),
+      : [{ key: buildKey(context), does: actions.build === undefined ? "set an agent" : verb }]),
     ...(proposal === undefined ? [] : [{ key: "y", does: `add ${proposal.name}` }]),
     ...xHint(context),
     ...(offersBuilds(context.status, actions) ? [{ key: "l", does: "builds" }] : []),
@@ -178,7 +179,18 @@ export function changeKeys(
   const stepping = canStep(context.status)
   const enter = editorFirst && editor !== undefined ? editor.open : step
   const builds = verbOf(context) !== undefined
-  const buildNow = () => builds && build !== undefined && context.run(build())
+  const buildNow = () => {
+    if (!builds) {
+      return
+    }
+
+    if (build === undefined) {
+      actions.settings()
+      return
+    }
+
+    context.run(build())
+  }
 
   return new Map([
     ["return", () => (stepping ? enter(name) : context.enterBuilds === true && buildNow())],

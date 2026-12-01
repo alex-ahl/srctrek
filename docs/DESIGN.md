@@ -298,10 +298,11 @@ the same way, with a dim `¦` and room around it: `3 commits  ¦  yours`.
   lines what it is (a pull request by its title) and, under it, who opened a pull request and
   whether it's a draft, its commits, its files, each repo's where there are several, and the
   lines it adds and removes, `+126` in green and `−28` in red; then its trek's state, a saved
-  trek's on one line with when it was built and its stops (`● ready  ¦  built 2h ago  ¦  14
-stops`): no trek yet (what `b` does, or to set an agent in settings), building (the steps as
-  they arrive and what the agent read last, a repo it proposes with `y` to add and `x` to
-  dismiss), ready (the trek's title and story, then where its scenario starts and ends, `▶ Trigger`
+  trek's on one line with when it was built and its stops
+  (`● ready  ¦  built 2h ago  ¦  14 stops`): no trek yet (what `b` does, or, with no agent set,
+  `b` opening the settings to set one), building (the steps as they arrive and what the agent
+  read last, a repo it proposes with `y` to add and `x` to dismiss), ready (the trek's title and
+  story, then where its scenario starts and ends, `▶ Trigger`
   and `■ Outcome, predicted`, each a line, a text's line breaks kept up to 8 lines, the example's values in a muted amber, and each step the agent marked likely wrong by its
   stop and name with why under it, the first two, then how many more; enter steps it), stale (how
   many steps' files changed, then as ready; `b` updates it, enter steps it as it is), build failed (when, `2h ago`, and the end of its log), a build stopped (as no trek yet, saying when it was stopped), can't open (the repo that isn't where it was), built

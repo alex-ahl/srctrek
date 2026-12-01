@@ -355,6 +355,7 @@ function change(
         editor: undefined,
         editorFirst: false,
         build: extra.agent === false ? undefined : done,
+        settings: () => undefined,
         stop: done,
         builds: noop,
         addRepo: done,

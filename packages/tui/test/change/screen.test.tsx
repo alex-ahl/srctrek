@@ -33,6 +33,7 @@ const ACTIONS: ChangeActions = {
   editor: undefined,
   editorFirst: false,
   build: done,
+  settings: () => undefined,
   stop: done,
   builds: undefined,
   addRepo: done,
