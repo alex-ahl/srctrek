@@ -124,22 +124,7 @@ of building. Agents that show MCP prompts as commands also offer `build_trek`.
 
 All three step the same way: next and previous in execution order, step over, into, and out, with
 the narration and call stack for each stop and the trek's predicted values in the code. In the
-terminal:
-
-| Key       | Action                                                            |
-| --------- | ----------------------------------------------------------------- |
-| `n` / `p` | Next and previous stop                                            |
-| `i` / `o` | Step into and out                                                 |
-| `O`       | Step over                                                         |
-| `↑` / `↓` | Move the cursor through the stop's file                           |
-| `enter`   | On a call: the step it leads to, or where its function is defined |
-| `d`       | The stop's details: evidence, values, flags                       |
-| `D`       | The change to the stop's file                                     |
-| `r`       | The route map; `tab` groups it by repo                            |
-| `e`       | The cursor's line in your editor                                  |
-| `.`       | Back to the stop                                                  |
-| `?`       | Every key                                                         |
-| `q`       | Back to the change's screen                                       |
+terminal, `?` lists every key.
 
 ## Where it's going
 

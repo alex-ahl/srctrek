@@ -15,8 +15,9 @@ Does not: render anything, read keys, open editors, speak MCP, or call a model.
 
 ## Where it fits
 
-The TUI (`packages/tui/`), and later the MCP server and a web GUI, import from
-`packages/core/src/index.ts` and nothing else in this package.
+The cli, the TUI, the MCP server, and the editor protocol's server (`packages/cli/`,
+`packages/tui/`, `packages/mcp/`, `packages/serve/`) import from `packages/core/src/index.ts`
+and nothing else in this package.
 
 ## Why a package of its own
 
