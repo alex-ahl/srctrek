@@ -1,4 +1,5 @@
 import agentCheck from "../../../prompts/agent_check.md" with { type: "text" }
+import { agentSummary } from "./summary"
 
 /** Whether the agent's command starts and answers; when it doesn't, the end of what it said. */
 export type AgentCheck = Readonly<{ ok: true } | { ok: false; problem: string }>
@@ -7,14 +8,22 @@ export type AgentCheck = Readonly<{ ok: true } | { ok: false; problem: string }>
 const CHECK_TIMEOUT_MS = 120_000
 const PROBLEM_LINES = 2
 
-// The last few lines a failed run printed, which usually say why.
-function lastLines(output: string): string {
-  return output
+const linesOf = (text: string) =>
+  text
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean)
-    .slice(-PROBLEM_LINES)
-    .join(" · ")
+
+// What the agent said last when its output ends with a summary, which leads with why; else the
+// last few lines the run printed, which usually say it.
+function problemOf(stdout: string, stderr: string): string {
+  const said = agentSummary(stdout.split("\n"))
+  const lines =
+    said === undefined
+      ? linesOf(`${stdout}\n${stderr}`).slice(-PROBLEM_LINES)
+      : linesOf(said).slice(0, PROBLEM_LINES)
+
+  return lines.join(" · ")
 }
 
 /**
@@ -47,6 +56,6 @@ export async function checkAgent(
   }
 
   const [stdout, stderr] = await output
-  const said = lastLines(`${stdout}\n${stderr}`)
+  const said = problemOf(stdout, stderr)
   return { ok: false, problem: said === "" ? `it exited with code ${run.exitCode}` : said }
 }

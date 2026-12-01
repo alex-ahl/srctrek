@@ -198,6 +198,7 @@ export {
   type BuildProgress,
 } from "./build/agent/progress"
 export { buildDraftSteps, writeBuildDraft, type DraftStep } from "./build/agent/draft-file"
+export { agentSummary } from "./build/agent/summary"
 export { buildHistory, readBuild, type BuildRecord, type BuildRef } from "./build/agent/history"
 export {
   pullRequestStatus,

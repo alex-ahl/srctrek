@@ -13,6 +13,15 @@ describe("checkAgent", () => {
     })
   })
 
+  test("says what a failing agent said last, from the JSON summary its output ends with", async () => {
+    const summary = JSON.stringify({ is_error: true, result: "Invalid API key\n\nRun /login" })
+
+    expect(await checkAgent(`printf '%s\\n' '${summary}'; false`)).toEqual({
+      ok: false,
+      problem: "Invalid API key · Run /login",
+    })
+  })
+
   test("says when a command doesn't answer in time", async () => {
     expect(await checkAgent("sleep 5; true", 100)).toEqual({
       ok: false,

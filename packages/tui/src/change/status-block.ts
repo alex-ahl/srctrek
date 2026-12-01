@@ -1,4 +1,4 @@
-import { type TrekStatus, buildProgress, findsWaysIn } from "@srctrek/core"
+import { type TrekStatus, agentSummary, buildProgress, findsWaysIn } from "@srctrek/core"
 import { STATE_LABELS, type StateLabel } from "../ui/state-labels"
 import { count } from "../ui/text"
 
@@ -63,8 +63,6 @@ function buildBlock(
   open: Opened,
   ago: string,
 ): StatusBlock {
-  // trek mcp's own lines start "trek: ", which says nothing here
-  const details = status.logTail.slice(-LOG_LINES).map((line) => line.replace(/^trek: /, ""))
   if (status.kind === "building") {
     // the build view has the detail; here it's enough that it's going
     return {
@@ -79,10 +77,23 @@ function buildBlock(
     return { ...none, details: [`a build was stopped${ago === "" ? "" : ` ${ago}`}`] }
   }
 
-  return {
-    ...STATE_LABELS.failed,
-    details: details.length === 0 ? ["its log is empty"] : details,
+  return { ...STATE_LABELS.failed, details: failureLines(status.logTail) }
+}
+
+// What the agent said last, which leads with why, when its log ends with its summary; else the
+// log's last lines.
+function failureLines(logTail: readonly string[]): string[] {
+  const said = agentSummary(logTail)
+  if (said !== undefined) {
+    return said
+      .split("\n")
+      .filter((line) => line.trim() !== "")
+      .slice(0, LOG_LINES)
   }
+
+  // trek mcp's own lines start "trek: ", which says nothing here
+  const last = logTail.slice(-LOG_LINES).map((line) => line.replace(/^trek: /, ""))
+  return last.length === 0 ? ["its log is empty"] : last
 }
 
 // What can't be opened and where it was looked for; fixing it is the user's, so no key acts on it.

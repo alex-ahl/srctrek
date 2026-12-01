@@ -330,6 +330,24 @@ test("a failed build: the end of its log, and b builds again", async () => {
   expect(frame).not.toContain("enter")
 })
 
+test("a failed build whose agent ends with a JSON summary: what the agent said, not the JSON", async () => {
+  const agentSaid = {
+    total_cost_usd: 0.21,
+    result:
+      "I couldn't build the trek: srctrek's tools aren't available.\n\n- **To fix:** add them.",
+  }
+  const failed: TrekStatus = {
+    kind: "failed",
+    name: "feature-refunds",
+    logTail: ["running claude", JSON.stringify(agentSaid)],
+  }
+  const frame = await frameAfter(screen(".", failed), (_input, on) => on.shows("build failed"))
+
+  expect(frame).toContain("I couldn't build the trek: srctrek's tools aren't available.")
+  expect(frame).toContain("- **To fix:** add them.")
+  expect(frame).not.toContain("total_cost_usd")
+})
+
 test("a stopped build left no trek, and says when it was stopped", async () => {
   const stopped: TrekStatus = {
     kind: "failed",
