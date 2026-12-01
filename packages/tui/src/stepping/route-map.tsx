@@ -4,6 +4,7 @@ import { COLOUR, useTones } from "../ui/theme"
 import { type RouteStop, runningAt } from "./route"
 import { useMapKeys } from "./route-keys"
 import { type Narrow, narrowText } from "./route-narrow"
+import { NarrationSheet, SHEET_CHROME, narrationLines, sheetRows } from "./narration"
 import { Preview } from "./route-preview"
 import { FileTree } from "./route-file-tree"
 import { RepoLanes } from "./route-repos"
@@ -14,6 +15,8 @@ const PREVIEW_FROM = 90
 const PREVIEW_WIDTH = 46
 // The line naming what's running at ▶, and the gap under it.
 const HEAD_LINES = 2
+// The rows of stops the narration under them leaves in view.
+const STOPS_KEPT = 5
 
 // "running at ▶  checkout › pay › charge": the call stack, outermost first.
 function RunningLine({
@@ -58,6 +61,16 @@ function NarrowLine({ narrow, count }: { narrow: Narrow; count: number }) {
   )
 }
 
+// The chosen stop's narration under the route, and the rows its sheet takes; none with no stop.
+function sheetOf(stop: RouteStop | undefined, width: number, height: number, open: boolean) {
+  if (stop === undefined) {
+    return { narration: [], sheet: 0 }
+  }
+
+  const narration = narrationLines(stop, width, height - HEAD_LINES - STOPS_KEPT - SHEET_CHROME)
+  return { narration, sheet: sheetRows(narration, open) }
+}
+
 type Props = {
   route: readonly RouteStop[]
   here: string | undefined
@@ -71,12 +84,16 @@ type Props = {
   onGo: (id: string) => void
   onClose: () => void
   tint: RGBA | undefined
+  // the narration slid up under the route, else down to one line; and the key that slides it
+  narrationOpen: boolean
+  onNarration: () => void
 }
 
 /**
  * Every stop at once, as a call tree: what's running at ▶ lit down to it, folded calls on a row
- * each, the chosen stop in full beside it; with tab, in a column per repo, or by file. Narrowed to
- * changed or flagged stops, or by name. Enter moves the trek to the chosen stop.
+ * each, the chosen stop beside it and its narration under both, as a stop's own; with tab, in a
+ * column per repo, or by file. Narrowed to changed or flagged stops, or by name. Enter moves the
+ * trek to the chosen stop.
  */
 export function RouteMap(props: Props) {
   const { route, here, next, folded, width, height, tint } = props
@@ -89,7 +106,9 @@ export function RouteMap(props: Props) {
   const where: Where = { here: at, next, running: runningAt(route, at) }
   const preview = width >= PREVIEW_FROM
   const treeWidth = preview ? width - PREVIEW_WIDTH - 2 : width
-  const rows = height - HEAD_LINES
+  const stop = shown.length > 0 ? route[chosen] : undefined
+  const { narration, sheet } = sheetOf(stop, width, height, props.narrationOpen)
+  const rows = height - HEAD_LINES - sheet
   const shared = { route, chosen, where, width: treeWidth, height: rows, tint }
 
   return (
@@ -110,6 +129,15 @@ export function RouteMap(props: Props) {
           </box>
         )}
       </box>
+      {stop !== undefined && (
+        <NarrationSheet
+          view={stop}
+          lines={narration}
+          open={props.narrationOpen}
+          width={width}
+          joined={false}
+        />
+      )}
     </box>
   )
 }

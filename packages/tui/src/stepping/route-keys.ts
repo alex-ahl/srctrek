@@ -67,6 +67,8 @@ type MapState = Readonly<{
   onFold: (id: string, folded: boolean) => void
   onGo: (id: string) => void
   onClose: () => void
+  // slides the narration under the route down to one line, and back up
+  onNarration: () => void
 }>
 
 /**
@@ -75,7 +77,7 @@ type MapState = Readonly<{
  * narrowing before it closes; tab goes on to the next view. The chosen stop is the first shown
  * when the narrowing leaves it out.
  */
-export function useMapKeys({ route, at, folded, onFold, onGo, onClose }: MapState) {
+export function useMapKeys({ route, at, folded, onFold, onGo, onClose, onNarration }: MapState) {
   const [picked, setChosen] = useState(at)
   const [view, setView] = useState<MapView>("calls")
   const [narrow, setNarrow] = useState<Narrow>(WHOLE)
@@ -99,6 +101,7 @@ export function useMapKeys({ route, at, folded, onFold, onGo, onClose }: MapStat
   const keys = new Map<string, () => void>([
     ["escape", () => (narrowed(narrow) ? setNarrow(WHOLE) : onClose())],
     ["r", onClose],
+    ["space", onNarration],
     ["tab", () => setView(nextView(view))],
     ["down", () => step(1)],
     ["j", () => step(1)],

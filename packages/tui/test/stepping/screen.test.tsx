@@ -201,7 +201,7 @@ test("r opens the route: the call tree, what runs at ▶, and the chosen stop be
     24,
   )
 
-  expect(frame).toContain("the route  ¦  r back")
+  expect(frame).toContain("the route  ¦  r close")
   expect(frame).toMatch(/running at ▶  main\.ts:1 › pay\.ts:1/)
   expect(frame).toMatch(/▶  2  │ pay\.ts:1/)
   expect(frame).toMatch(/n  3  │ send\.ts:1/)

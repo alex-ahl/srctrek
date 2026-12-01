@@ -55,11 +55,22 @@ const LAYER_KEYS: Readonly<Record<Layer["kind"], readonly KeyHint[]>> = {
 
 const OTHER_LOOKS: KeyHint = { key: "←/→", does: "other places" }
 
-/** The keys a layer offers, for the footer: ←/→ too on a look found in several places. */
-export function layerKeys(layer: Layer): readonly KeyHint[] {
-  return layer.kind === "look" && layer.looks.length > 1
-    ? [OTHER_LOOKS, ...LAYER_KEYS.look]
-    : LAYER_KEYS[layer.kind]
+/**
+ * The keys a layer offers, for the footer: ←/→ too on a look found in several places, space on the
+ * route for its narration.
+ */
+export function layerKeys(layer: Layer, narrationOpen: boolean): readonly KeyHint[] {
+  if (layer.kind === "look" && layer.looks.length > 1) {
+    return [OTHER_LOOKS, ...LAYER_KEYS.look]
+  }
+
+  if (layer.kind === "route") {
+    // before close, so a narrow footer gives it up first
+    const narration = { key: "space", does: narrationOpen ? "hide" : "narration" }
+    return [...LAYER_KEYS.route.slice(0, -1), narration, ...LAYER_KEYS.route.slice(-1)]
+  }
+
+  return LAYER_KEYS[layer.kind]
 }
 
 /** What the title bar says over a look or the change, in place of the stop's place. */
@@ -71,7 +82,7 @@ export function layerWhere(layer: Layer): string | undefined {
   }
 
   if (layer.kind === "route") {
-    return `the route${SEPARATOR}r back`
+    return `the route${SEPARATOR}r close`
   }
 
   return layer.kind === "change" ? `the change${SEPARATOR}D back` : undefined
@@ -94,6 +105,9 @@ type Drawn = Readonly<{
   onWent: () => void
   open: (layer: Layer) => void
   close: () => void
+  // the narration slid up under the route, and the key that slides it
+  narrationOpen: boolean
+  onNarration: () => void
 }>
 
 /** The layer, drawn in the code's place. */
@@ -107,6 +121,8 @@ export function LayerView({
   onWent,
   open,
   close,
+  narrationOpen,
+  onNarration,
 }: Drawn): ReactNode {
   const go = (id: string) => {
     stepping.go(id)
@@ -140,6 +156,8 @@ export function LayerView({
         onGo={go}
         onClose={close}
         tint={tint}
+        narrationOpen={narrationOpen}
+        onNarration={onNarration}
       />
     )
   }

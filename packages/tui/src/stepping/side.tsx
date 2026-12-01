@@ -1,6 +1,8 @@
 import { TextAttributes } from "@opentui/core"
-import { fit, fitPath, wrap } from "../ui/text"
+import type { TextPart } from "@srctrek/core"
+import { fit, fitPath } from "../ui/text"
 import { COLOUR, useTones } from "../ui/theme"
+import { Valued, wrapValues } from "../ui/values"
 import { FLAGS, flagWords } from "./flags"
 import { howNext } from "./next"
 import type { RouteStop } from "./route"
@@ -29,16 +31,27 @@ function howBack(here: RouteStop, before: RouteStop): string {
   return before.depth < here.depth ? "called by" : "after"
 }
 
-// What a stop says, in at most a few lines, the last ending in … where it's cut.
-function cutSummary(summary: string): string[] {
-  const lines = wrap(summary, ROOM)
+// A line's words and values kept to `width` characters.
+function cutLine(line: readonly TextPart[], width: number): TextPart[] {
+  let left = width
+  return line.flatMap((part) => {
+    const kept = part.text.slice(0, Math.max(0, left))
+    left -= kept.length
+    return kept === "" ? [] : [{ ...part, text: kept }]
+  })
+}
+
+// What a stop says, its values set apart, in at most a few lines, the last ending in … where it's
+// cut.
+function cutSummary(summary: string): TextPart[][] {
+  const lines = wrapValues(summary, ROOM)
   if (lines.length <= SUMMARY_LINES) {
     return lines
   }
 
   const shown = lines.slice(0, SUMMARY_LINES)
-  const last = shown.pop() ?? ""
-  return [...shown, `${last.slice(0, ROOM - 1)}…`]
+  const last = shown.pop() ?? []
+  return [...shown, [...cutLine(last, ROOM - 1), { text: "…", value: false }]]
 }
 
 function Heading({ title, letter }: { title: string; letter: string }) {
@@ -119,7 +132,7 @@ function Neighbour({
       <PlaceLine stop={stop} from={from} />
       {summary.map((line, i) => (
         <text key={i} fg={COLOUR.text} attributes={TextAttributes.ITALIC}>
-          {line}
+          <Valued line={line} />
         </text>
       ))}
       <MarksLine stop={stop} />

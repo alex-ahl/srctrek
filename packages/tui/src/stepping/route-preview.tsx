@@ -1,12 +1,11 @@
 import { TextAttributes } from "@opentui/core"
-import { fit, fitPath, wrap } from "../ui/text"
+import { fit, fitPath } from "../ui/text"
 import { COLOUR, type Tone, useTones } from "../ui/theme"
-import { FLAGS, flagWords } from "./flags"
 import { type RouteStop, insideOf, runningAt } from "./route"
 import { SEPARATOR } from "../ui/separator"
 
 /** A line of the preview: its text and look. */
-type PreviewLine = Readonly<{ text: string; tone?: Tone; bold?: boolean; italic?: boolean }>
+type PreviewLine = Readonly<{ text: string; tone?: Tone; bold?: boolean }>
 
 const blank: PreviewLine = { text: "" }
 
@@ -40,20 +39,6 @@ function valueLines(stop: RouteStop, width: number): PreviewLine[] {
   })
 }
 
-function flagLines(stop: RouteStop, width: number): PreviewLine[] {
-  const flag = stop.flag
-  if (flag === undefined) {
-    return []
-  }
-
-  const { tone } = FLAGS[flag.severity]
-  return [
-    blank,
-    { text: flagWords(flag.severity), tone, bold: true },
-    ...wrap(flag.note, width).map((text) => ({ text, tone })),
-  ]
-}
-
 // The functions running at the stop, outermost first, each a step further in.
 function runningLines(route: readonly RouteStop[], at: number, width: number): PreviewLine[] {
   const frames = runningAt(route, at)
@@ -78,7 +63,7 @@ function underLines(route: readonly RouteStop[], at: number): PreviewLine[] {
       ]
 }
 
-/** The chosen stop in full, beside the tree: where it is, what it says, its flag, what's running. */
+/** The chosen stop beside the tree: where it is, its values, what's running; its narration under both. */
 export function Preview({
   route,
   at,
@@ -100,10 +85,8 @@ export function Preview({
 
   const lines: PreviewLine[] = [
     ...headLines(stop, at === here, width),
-    blank,
-    ...wrap(stop.summary, width).map((text) => ({ text, italic: true })),
+    ...(stop.values.length === 0 ? [] : [blank]),
     ...valueLines(stop, width),
-    ...flagLines(stop, width),
     ...runningLines(route, at, width),
     ...underLines(route, at),
   ]
@@ -114,10 +97,7 @@ export function Preview({
         <text
           key={i}
           fg={line.tone === undefined ? COLOUR.text : tones[line.tone]}
-          attributes={
-            (line.bold === true ? TextAttributes.BOLD : 0) |
-            (line.italic === true ? TextAttributes.ITALIC : 0)
-          }
+          attributes={line.bold === true ? TextAttributes.BOLD : 0}
         >
           {line.text}
         </text>

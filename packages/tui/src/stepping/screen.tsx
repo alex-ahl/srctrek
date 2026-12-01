@@ -426,7 +426,7 @@ function footerKeys(
   narrationOpen: boolean,
 ): readonly KeyHint[] {
   if (layer !== undefined) {
-    return layerKeys(layer)
+    return layerKeys(layer, narrationOpen)
   }
 
   return view?.kind === "overview" ? OVERVIEW_HINTS : stepHints(next, narrationOpen)
@@ -540,6 +540,8 @@ export function SteppingScreen({ root, name, title, editor, onBack, tint }: Prop
         onWent={back}
         open={open}
         close={close}
+        narrationOpen={narrationOpen}
+        onNarration={() => setNarrationOpen((was) => !was)}
       />
     )
 

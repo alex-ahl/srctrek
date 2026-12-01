@@ -24,8 +24,11 @@ export type NarrationLine = Readonly<{
   tone: Tone | undefined
 }>
 
-// What the narration tells of a step.
-type Narrated = Pick<StepView, "summary" | "flag">
+/** What the narration tells of a stop: its summary, and its flag when it has one. */
+export type Narrated = Readonly<{
+  summary: string
+  flag?: NonNullable<StepView["flag"]> | null | undefined
+}>
 
 const BLANK: NarrationLine = { mark: undefined, parts: [], tone: undefined }
 const REST: NarrationLine = {
@@ -93,7 +96,7 @@ function Rule({ width, joined }: { width: number; joined: boolean }) {
 }
 
 // Slid down: the flag's severity, if there's one, and the start of the summary.
-function SlidDown({ view, width }: { view: StepView; width: number }) {
+function SlidDown({ view, width }: { view: Narrated; width: number }) {
   const tones = useTones()
   const flag = view.flag ?? undefined
   const lead = flag === undefined ? "" : flagWords(flag.severity)
@@ -120,8 +123,8 @@ function NarrationText({ line }: { line: NarrationLine }) {
 }
 
 /**
- * The narration slid up under the code, across the screen: a rule pointing up at the stop, then
- * the narration's lines; slid down, one line of it.
+ * The narration slid up under the code, or under the route, across the screen: a rule, then the
+ * narration's lines; slid down, one line of it.
  */
 export function NarrationSheet({
   view,
@@ -130,7 +133,7 @@ export function NarrationSheet({
   width,
   joined,
 }: {
-  view: StepView
+  view: Narrated
   lines: readonly NarrationLine[]
   open: boolean
   width: number
