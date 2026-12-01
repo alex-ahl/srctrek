@@ -2,11 +2,10 @@ import { type RGBA, TextAttributes } from "@opentui/core"
 import { useKeyboard } from "@opentui/react"
 import { useState } from "react"
 import { type Editor, type StepPlace, TERMINAL, isTerminal } from "./editors"
-import { KeyHints } from "../ui/footer"
 import { moveKeys, stepped } from "../ui/move"
 import { PADDING } from "../ui/layout"
 import { Selectable } from "../ui/selectable"
-import { COLOUR, useTones } from "../ui/theme"
+import { useTones } from "../ui/theme"
 
 type Props = {
   editors: readonly Editor[]
@@ -18,7 +17,8 @@ type Props = {
   tint: RGBA | undefined
 }
 
-const KEYS = [
+/** The keys while the picker is open, for the footer under it. */
+export const PICKER_KEYS = [
   { key: "enter", does: "pick" },
   { key: "esc", does: "cancel" },
 ]
@@ -32,7 +32,10 @@ function how(place: StepPlace): string {
   return place.steps ? place.command : "at the first stop, without stepping"
 }
 
-/** Asks where treks are stepped: here, or an editor found here; j/k to choose, enter to pick, esc. */
+/**
+ * Asks where treks are stepped: here, or an editor found here; j/k to choose, enter to pick, esc.
+ * It slides up over the footer, which shows its keys.
+ */
 export function EditorPicker({ editors, current, onPick, onCancel, tint }: Props) {
   const tones = useTones()
   const places: StepPlace[] = [TERMINAL, ...editors]
@@ -64,7 +67,7 @@ export function EditorPicker({ editors, current, onPick, onCancel, tint }: Props
       borderColor={tones.accent}
       style={{ paddingLeft: PADDING, paddingRight: PADDING, flexShrink: 0 }}
     >
-      <text fg={COLOUR.text}>Step treks in:</text>
+      <text fg={tones.accent}>STEP TREKS IN</text>
       {places.map((place, i) => (
         <Selectable key={place.id} selected={i === chosen} tint={tint}>
           <span {...(i === chosen ? { attributes: TextAttributes.BOLD } : {})}>
@@ -73,7 +76,6 @@ export function EditorPicker({ editors, current, onPick, onCancel, tint }: Props
           <span fg={tones.dim}>{how(place)}</span>
         </Selectable>
       ))}
-      <KeyHints keys={KEYS} />
     </box>
   )
 }

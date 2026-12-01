@@ -5,7 +5,7 @@ import { homedir } from "node:os"
 import { useEffect, useRef, useState } from "react"
 import { Footer, type KeyHint } from "../ui/footer"
 import { moveKeys, stepped } from "../ui/move"
-import { EditorPicker } from "../editors/editor-picker"
+import { EditorPicker, PICKER_KEYS } from "../editors/editor-picker"
 import type { Editor, StepPlace } from "../editors/editors"
 import { PADDING } from "../ui/layout"
 import { SettingsList } from "./list"
@@ -38,7 +38,8 @@ const HELP_WIDTH = 76
 const AGENT_HINT =
   "the command that runs your agent without a chat; trek adds a trek's instructions as its last argument"
 
-// The bottom of the screen: the prompt that's open, else the keys.
+// The bottom of the screen: the keys, under the editor picker while it's open; or the prompt
+// that's open in their place.
 function Bottom({
   prompt,
   props,
@@ -58,13 +59,16 @@ function Bottom({
       props.onChange("step_in", picked.id)
     }
     return (
-      <EditorPicker
-        editors={props.editors}
-        current={props.editor}
-        onPick={pick}
-        onCancel={close}
-        tint={props.tint}
-      />
+      <>
+        <EditorPicker
+          editors={props.editors}
+          current={props.editor}
+          onPick={pick}
+          onCancel={close}
+          tint={props.tint}
+        />
+        <Footer keys={PICKER_KEYS} />
+      </>
     )
   }
 
