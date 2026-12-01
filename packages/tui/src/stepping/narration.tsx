@@ -7,6 +7,9 @@ import { FLAGS, flagWords } from "./flags"
 
 // The narration's widest line, as prose reads, however wide the screen.
 const NARRATION_WIDTH = 100
+// Before the narration's lines, so they start just past the gutter's line, which a terminal draws
+// in the middle of its column, not at the text's edge.
+const INDENT = "  "
 
 /** The sheet's rule, over the narration's lines. */
 export const SHEET_CHROME = 1
@@ -58,7 +61,7 @@ function noteLines(view: Narrated, width: number): NarrationLine[] {
  * line says where the rest is.
  */
 export function narrationLines(view: Narrated, width: number, rows: number): NarrationLine[] {
-  const inside = Math.min(NARRATION_WIDTH, width)
+  const inside = Math.min(NARRATION_WIDTH, width - INDENT.length)
   const summary = wrapValues(view.summary, inside).map((parts) => ({
     mark: undefined,
     parts,
@@ -98,8 +101,9 @@ function SlidDown({ view, width }: { view: StepView; width: number }) {
 
   return (
     <text fg={tones.dim}>
+      {INDENT}
       {flag !== undefined && <span fg={tones[FLAGS[flag.severity].tone]}>{lead}</span>}
-      {fit(summary, width - lead.length)}
+      {fit(summary, width - INDENT.length - lead.length)}
     </text>
   )
 }
@@ -108,6 +112,7 @@ function NarrationText({ line }: { line: NarrationLine }) {
   const tones = useTones()
   return (
     <text fg={line.tone === undefined ? COLOUR.text : tones[line.tone]}>
+      {INDENT}
       {line.mark !== undefined && <span fg={tones[line.mark.tone]}>{line.mark.text}</span>}
       <Valued line={line.parts} />
     </text>
