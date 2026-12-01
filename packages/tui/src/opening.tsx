@@ -5,9 +5,14 @@ import { PADDING } from "./ui/layout"
 import { useTones } from "./ui/theme"
 import { TitleBar } from "./ui/title-bar"
 
-/** A picked change on its way: still being worked out, or why it couldn't be. */
+/**
+ * A picked change on its way: starting, as trek's first screen before it's taken a while, so one
+ * that opens quickly doesn't flash; still being worked out; or why it couldn't be.
+ */
 export type Pending = Readonly<
-  { kind: "opening"; choice: ChangeChoice } | { kind: "failed"; choice: ChangeChoice; why: string }
+  | { kind: "starting"; choice: ChangeChoice }
+  | { kind: "opening"; choice: ChangeChoice }
+  | { kind: "failed"; choice: ChangeChoice; why: string }
 >
 
 /**
@@ -58,14 +63,13 @@ export function PendingScreen({ pending, onBack }: { pending: Pending; onBack: (
     <box flexDirection="column" style={{ width: "100%", height: "100%" }}>
       <TitleBar />
       <box style={{ flexGrow: 1, paddingTop: 1, paddingLeft: PADDING, paddingRight: PADDING }}>
-        {pending.kind === "opening" ? (
-          <text fg={tones.busy}>{`◐ opening ${name}…`}</text>
-        ) : (
+        {pending.kind === "opening" && <text fg={tones.busy}>{`◐ opening ${name}…`}</text>}
+        {pending.kind === "failed" && (
           <text fg={tones.bad}>{`✕ couldn't open ${name}: ${pending.why}`}</text>
         )}
       </box>
       {/* no keys while it opens, so the change's own come once, whole; esc still goes back */}
-      <Footer keys={pending.kind === "opening" ? [] : [{ key: "esc", does: "back" }]} />
+      <Footer keys={pending.kind === "failed" ? [{ key: "esc", does: "back" }] : []} />
     </box>
   )
 }

@@ -94,6 +94,7 @@ const LANDING: Opening = { kind: "landing" }
 const ownOpened = (open: { mock: { calls: string[][][] } }) =>
   open.mock.calls.filter(([args]) => args?.length === 0).length
 const own: ChangeChoice = { kind: "own", uncommitted: false }
+const OWN_CHANGE: Opening = { kind: "change", choice: own }
 
 // The landing page and screens over the repo at `root`, its saved treks' overviews read there.
 function app(
@@ -176,10 +177,44 @@ test("a pick still being worked out doesn't open over a screen opened meanwhile"
 })
 
 test("a change asked for opens on its screen, and esc goes to the landing page", async () => {
-  const change = changeWith(() => Promise.resolve(missing))
-  const opening: Opening = { kind: "change", choice: own, change, status: missing }
-  const frame = await narrow(app(".", opening), async (input, on) => {
+  const frame = await narrow(app(".", OWN_CHANGE), async (input, on) => {
     await on.shows("no trek yet")
+    await escape(input, on, "checked out")
+  })
+
+  expect(frame).toContain("pull requests")
+})
+
+test("a change asked for that takes a while says it's opening, then shows it", async () => {
+  const opened = deferred<OpenChange>()
+  const open = () => opened.promise
+  const frame = await narrow(app(".", OWN_CHANGE, sources({ open })), async (_input, on) => {
+    await on.shows("◐ opening your branch…")
+    opened.resolve(changeWith(() => Promise.resolve(missing)))
+    await on.shows("no trek yet")
+  })
+
+  expect(frame).not.toContain("opening")
+})
+
+test("a change asked for that opens quickly comes up without an opening screen first", async () => {
+  const opened = deferred<OpenChange>()
+  const open = () => opened.promise
+  const frame = await narrow(app(".", OWN_CHANGE, sources({ open })), async (_input, on) => {
+    expect(await on.frame()).not.toContain("opening")
+    opened.resolve(changeWith(() => Promise.resolve(missing)))
+    await on.shows("no trek yet")
+  })
+
+  expect(frame).toContain("feature/refunds")
+})
+
+test("a change asked for that can't be opened says why, and esc goes to the landing page", async () => {
+  const url = "https://github.com/acme/web/pull/12"
+  const opening: Opening = { kind: "change", choice: { kind: "pull-request", url } }
+  const open = () => Promise.reject(new Error("repository not found"))
+  const frame = await narrow(app(".", opening, sources({ open })), async (input, on) => {
+    await on.shows("✕ couldn't open pr 12: repository not found")
     await escape(input, on, "checked out")
   })
 
@@ -188,10 +223,9 @@ test("a change asked for opens on its screen, and esc goes to the landing page",
 
 test("enter steps a ready trek from its first stop, and q comes back to the change", async () => {
   const root = await repoWithTrek()
-  const change = changeWith(() => Promise.resolve(ready))
-  const opening: Opening = { kind: "change", choice: own, change, status: ready }
+  const open = () => Promise.resolve(changeWith(() => Promise.resolve(ready)))
   const frame = await narrow(
-    app(root, opening),
+    app(root, OWN_CHANGE, sources({ open, overview: (name) => overviewOf(root, name) })),
     async (input, on) => {
       await on.shows("3 stops")
       input.pressEnter()
@@ -265,14 +299,8 @@ test("the worktree moving on reopens the change, and its trek shows as it now st
   const status = () => Promise.resolve(saved ? ready : missing)
   const open = () => Promise.resolve(changeWith(status))
   const stamp = () => Promise.resolve(saved ? "saved" : "before")
-  const opening: Opening = {
-    kind: "change",
-    choice: own,
-    change: changeWith(status),
-    status: missing,
-  }
   const frame = await narrow(
-    app(root, opening, sources({ open, stamp, overview: (name) => overviewOf(root, name) })),
+    app(root, OWN_CHANGE, sources({ open, stamp, overview: (name) => overviewOf(root, name) })),
     async (_input, on) => {
       await on.shows("no trek yet")
       saved = true
@@ -286,20 +314,26 @@ test("the worktree moving on reopens the change, and its trek shows as it now st
 
 test("back on a change's screen, its trek shows as it last stood, not as it first opened", async () => {
   const root = await repoWithTrek()
-  // read once, as the screen first opens; never again, so the screen can't catch up by reading
-  let reads = 0
-  const status = () =>
-    reads++ === 0 ? Promise.resolve(ready) : new Promise<TrekStatus>(() => undefined)
-  const opening: Opening = {
-    kind: "change",
-    choice: own,
-    change: changeWith(status),
-    status: missing,
+  // missing as the screen opens, then ready; never read once stepping starts, so the screen can't
+  // catch up by reading
+  let now: "missing" | "ready" | "stepping" = "missing"
+  const status = () => {
+    if (now === "stepping") {
+      return new Promise<TrekStatus>(() => undefined)
+    }
+
+    return Promise.resolve(now === "ready" ? ready : missing)
   }
+  const open = () => Promise.resolve(changeWith(status))
+  // the worktree moving on as the trek is saved, for the screen to read it again
+  const stamp = () => Promise.resolve(now === "missing" ? "before" : "saved")
   const frame = await narrow(
-    app(root, opening),
+    app(root, OWN_CHANGE, sources({ open, stamp, overview: (name) => overviewOf(root, name) })),
     async (input, on) => {
+      await on.shows("no trek yet")
+      now = "ready"
       await on.shows("3 stops")
+      now = "stepping"
       input.pressEnter()
       await on.shows("1 / 3")
       input.pressKey("q")
@@ -324,8 +358,8 @@ test("b on a change shows its build as soon as it starts", async () => {
     status: () => Promise.resolve(started ? building : missing),
     build,
   }
-  const opening: Opening = { kind: "change", choice: own, change, status: missing }
-  const frame = await narrow(app(".", opening), async (input, on) => {
+  const open = () => Promise.resolve(change)
+  const frame = await narrow(app(".", OWN_CHANGE, sources({ open })), async (input, on) => {
     await on.shows("no trek yet")
     input.pressKey("b")
     await on.shows("◐ building")
@@ -336,14 +370,15 @@ test("b on a change shows its build as soon as it starts", async () => {
 
 test("a build that ends with a trek shows it ready, without a key", async () => {
   const root = await repoWithTrek()
-  const change = changeWith(() => Promise.resolve(ready))
-  const opening: Opening = {
-    kind: "change",
-    choice: own,
-    change,
-    status: { ...building, name: "pay" },
-  }
-  const frame = await narrow(app(root, opening), (_input, on) => on.shows("3 stops"), 30)
+  // building as the screen opens, then ready
+  let reads = 0
+  const status = () => Promise.resolve(reads++ === 0 ? { ...building, name: "pay" } : ready)
+  const open = () => Promise.resolve(changeWith(status))
+  const frame = await narrow(
+    app(root, OWN_CHANGE, sources({ open, overview: (name) => overviewOf(root, name) })),
+    (_input, on) => on.shows("3 stops"),
+    30,
+  )
 
   expect(frame).toContain("● ready")
 })
@@ -361,10 +396,9 @@ test("a repo the agent proposes, once added, leaves the change's screen", async 
     added = true
     return Promise.resolve()
   }
-  const change = changeWith(() => Promise.resolve(building))
-  const opening: Opening = { kind: "change", choice: own, change, status: building }
+  const open = () => Promise.resolve(changeWith(() => Promise.resolve(building)))
   const frame = await narrow(
-    app(".", opening, sources({ proposals, addRepo })),
+    app(".", OWN_CHANGE, sources({ open, proposals, addRepo })),
     async (input, on) => {
       await on.shows("the agent went into billing")
       input.pressKey("y")
@@ -392,8 +426,9 @@ test("code as it is, its ways in found, lists them; esc goes to the landing page
     ],
   }
   const change: OpenChange = { summary: code, status: () => Promise.resolve(found) }
-  const opening: Opening = { kind: "change", choice: { kind: "code" }, change, status: found }
-  const frame = await narrow(app(".", opening), async (input, on) => {
+  const opening: Opening = { kind: "change", choice: { kind: "code" } }
+  const open = () => Promise.resolve(change)
+  const frame = await narrow(app(".", opening, sources({ open })), async (input, on) => {
     await on.shows("POST /refunds")
     await escape(input, on, "checked out")
   })
@@ -421,13 +456,9 @@ test("a pull request's screen names it by its title, and who opened it", async (
   const change: OpenChange = { summary: pull, status: () => Promise.resolve(missing) }
   const pullRequest = () =>
     Promise.resolve({ title: "Add partial refunds", author: "alice", draft: false })
-  const opening: Opening = {
-    kind: "change",
-    choice: { kind: "pull-request", url },
-    change,
-    status: missing,
-  }
-  const frame = await narrow(app(".", opening, sources({ pullRequest })), (_input, on) =>
+  const opening: Opening = { kind: "change", choice: { kind: "pull-request", url } }
+  const open = () => Promise.resolve(change)
+  const frame = await narrow(app(".", opening, sources({ open, pullRequest })), (_input, on) =>
     on.shows("#12 Add partial refunds"),
   )
 

@@ -21,7 +21,7 @@ import type { Pick } from "./landing/rows"
 import { SPLIT_FROM, besideWidth } from "./landing/beside"
 import { Landing } from "./landing/screen"
 import { PendingScreen } from "./opening"
-import { type Rested, detailsOf, startedIfAutomatic, usePreparing } from "./preparing"
+import { type Rested, detailsOf, usePreparing } from "./preparing"
 import { SettingsScreen } from "./settings/screen"
 import type { Sources } from "./sources"
 import { type ChangeOpen, type Screen, useStack } from "./stack"
@@ -32,8 +32,14 @@ import { useFollow } from "./watch/follow"
 import { useSettings } from "./watch/use-settings"
 import { useTerminalTones } from "./watch/use-terminal-tones"
 
-/** What trek opens on: the landing page, or the change its args name, already worked out. */
-export type Opening = Readonly<{ kind: "landing" }> | ChangeOpen
+/** What trek opens on: the landing page, or the change its args name, worked out once open. */
+export type Opening =
+  Readonly<{ kind: "landing" }> | Readonly<{ kind: "change"; choice: ChangeChoice }>
+
+const firstScreen = (opening: Opening): Screen =>
+  opening.kind === "landing"
+    ? opening
+    : { kind: "pending", pending: { kind: "starting", choice: opening.choice } }
 
 type Props = {
   root: string
@@ -69,7 +75,7 @@ export function App(props: Props) {
   const { root, sources, editors } = props
   const renderer = useRenderer()
   const { width } = useTerminalDimensions()
-  const { stack, open, back, replace, update } = useStack(props.opening)
+  const { stack, open, back, replace, update } = useStack(firstScreen(props.opening))
   const front = stack.at(-1)
   const onLanding = front === undefined || front.kind === "landing"
   // where there's room, the change the selection rests on is shown beside the landing page's list
@@ -102,25 +108,25 @@ export function App(props: Props) {
     void sources.entries().then(setEntries, () => undefined)
   }, [sources, generation])
 
-  // trek's args name the change it opens on, worked out before the screens start; a pull request's
-  // details follow, and its build starts where the settings build automatically
+  // trek's args name the change it opens on, worked out on its first screen; a pull request's
+  // details follow
   useEffect(() => {
     const first = props.opening
     if (first.kind === "change") {
-      void detailsOf(first.choice, sources).then(
-        (details) => details !== undefined && update(0, (was) => ({ ...was, details })),
-      )
-      void startedIfAutomatic(first, settings).then(
-        (started) => started !== first && setStatus(0, started.status),
-      )
+      void preparing
+        .openFirst(first.choice, 0)
+        .then(() => detailsOf(first.choice, sources))
+        .then((details) => details !== undefined && update(0, (was) => ({ ...was, details })))
     }
     // only the change trek opened on
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // the change nearest the front, reopened as the worktree moves on
+  // the change nearest the front, reopened as the worktree moves on; the one trek's args name is
+  // followed while it opens too, so the worktree moving on just as its screen comes up shows
   const following = stack.findLast((screen) => screen.kind === "change")
-  useFollow(sources.stamp, following?.choice ?? OWN, async () => {
+  const firstChoice = props.opening.kind === "change" ? props.opening.choice : OWN
+  useFollow(sources.stamp, following?.choice ?? firstChoice, async () => {
     if (following !== undefined) {
       const change = await sources.open(choiceArguments(following.choice))
       const status = await change.status()

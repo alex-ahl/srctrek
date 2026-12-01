@@ -6,9 +6,9 @@ The `trek` binary's entry point.
 
 ## What it does, and does not
 
-Does: read `trek`'s arguments, resolve the change through core, and start the landing page, or the
-change's screen when the arguments name one;
-say what's wrong with arguments it can't use and exit 1.
+Does: read `trek`'s arguments and start the landing page, or the change's screen when the arguments
+name one, which works the change out through core; say what's wrong with arguments it can't read
+and exit 1.
 
 Does not: hold trek logic or draw anything. Core resolves, front-ends draw.
 

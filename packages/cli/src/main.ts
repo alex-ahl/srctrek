@@ -5,9 +5,11 @@ import {
   changeFromArguments,
   type ChangeChoice,
   choiceOfArguments,
+  directoryIn,
   errorText,
   findsWaysIn,
   loadSettings,
+  readChangeArguments,
   startBuild,
   summarizeChange,
   trekStatus,
@@ -75,14 +77,10 @@ async function trek(args: string[]): Promise<void> {
     return
   }
 
-  const change = await ways.open(args)
-  const choice = choiceOfArguments(args)
-  await startScreens(
-    cwd,
-    { kind: "change", choice, change, status: await change.status() },
-    settings,
-    ways,
-  )
+  // a mistake in how the args are written stops trek with a message; the change itself is worked
+  // out on its screen, which says it's opening meanwhile
+  readChangeArguments([...args], directoryIn(cwd))
+  await startScreens(cwd, { kind: "change", choice: choiceOfArguments(args) }, settings, ways)
 }
 
 // "help", "mcp", or "serve" as the first word is the command: a folder by that name is given as

@@ -53,10 +53,7 @@ async function prepare(choice: ChangeChoice, sources: Sources): Promise<Screen> 
  * A change as it's opened: its build started first when the settings build automatically and it
  * has no trek yet, so the screen comes up building. Never while it's only worked out ahead.
  */
-export async function startedIfAutomatic(
-  shown: ChangeOpen,
-  settings: Settings,
-): Promise<ChangeOpen> {
+async function startedIfAutomatic(shown: ChangeOpen, settings: Settings): Promise<ChangeOpen> {
   const { change, status } = shown
   if (settings.build_automatically !== true || status.kind !== "missing" || !change.build) {
     return shown
@@ -123,6 +120,18 @@ export function usePreparing({ sources, settings, open, replace, landingInFront 
     }
   }
 
+  // the change trek's args name, in the screen `id` trek starts on: that it's opening once it's
+  // taken a while, then the change, or why it couldn't open
+  const openFirst = async (choice: ChangeChoice, id: number) => {
+    const screen = worked.prepared(choice)
+    const quick = await Promise.race([screen, after(OPENING_SHOWN_MS)])
+    if (quick === undefined) {
+      replace(id, { kind: "pending", pending: { kind: "opening", choice } })
+    }
+
+    replace(id, await show(choice, await screen))
+  }
+
   const openFollowed = async (choice: ChangeChoice) => {
     const screen = worked.prepared(choice)
     const quick = await Promise.race([screen, after(OPENING_SHOWN_MS)])
@@ -181,6 +190,7 @@ export function usePreparing({ sources, settings, open, replace, landingInFront 
         rest(restedOn.current)
       }
     },
+    openFirst,
     openChoice: (choice: ChangeChoice, fromLanding: boolean) => {
       if (busy.current) {
         return

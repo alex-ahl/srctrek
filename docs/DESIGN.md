@@ -74,7 +74,8 @@ editor at its line.
 ### Where a session starts
 
 - **From the terminal:** `trek` opens the landing page; with arguments, the change they name, on
-  its screen. Enter on a change opens its screen: the change, its trek's state, and, once there's
+  its screen, which says it's opening while the change takes a while to work out, and why when it
+  can't be. Enter on a change opens its screen: the change, its trek's state, and, once there's
   a trek, its overview. Enter there steps it where the user's Step in setting says: the terminal,
   the default, or an editor found on the machine that can open a trek (Neovim, and `$EDITOR` at
   the first stop without stepping); the other place is one key away, `e` for the editor or `n`

@@ -46,8 +46,9 @@ what it takes:
   state. `p` shows the other pull requests, and `d` the treks whose work is done; typing narrows
   them. `a` opens the repos beside this one, and `space` adds one to go along with the change.
 - `trek main...HEAD ../gateway` names the ranges and repos, and opens that change's screen;
-  `--uncommitted` includes work not yet committed. A problem with the arguments stops `trek` with
-  a message.
+  `--uncommitted` includes work not yet committed. A mistake in how the arguments are written
+  stops `trek` with a message; a change that can't be opened, such as a pull request trek can't
+  fetch, says why on its screen.
 - `trek --code` opens the code as it is: `b` has your agent find its ways in (routes, commands,
   handlers, jobs), each listed with its trek; `trek --code="a refund request"` opens that
   trigger's trek.
