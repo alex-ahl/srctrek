@@ -44,3 +44,21 @@ test("the showcase trek ends in a hop that starts a stack of its own", async () 
     started_by: { name: "publish" },
   })
 })
+
+test("a trek that can't be started says so, and how to point the extension at it", async () => {
+  client = new TrekClient(["no-such-trek", "serve"], await repoWithTrek())
+
+  const failure = await client.initialize().catch((error: unknown) => error)
+
+  expect(String(failure)).toMatch(
+    /can't start no-such-trek serve: no-such-trek isn't on the PATH this editor was started with.*srctrek\.serveCommand/,
+  )
+})
+
+test("a trek serve that stops before answering says so", async () => {
+  client = new TrekClient(["bun", "-e", "process.exit(3)"], await repoWithTrek())
+
+  const failure = await client.initialize().catch((error: unknown) => error)
+
+  expect(failure).toMatchObject({ message: "trek serve stopped (exit 3)" })
+})
