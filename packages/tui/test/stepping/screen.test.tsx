@@ -195,7 +195,7 @@ test("r opens the route: the call tree, what runs at ▶, and the chosen stop be
       input.pressKey("n")
       await screen.shows("2 / ")
       input.pressKey("r")
-      await screen.shows("RUNNING")
+      await screen.shows("running at ▶")
     },
     120,
     24,
@@ -205,8 +205,6 @@ test("r opens the route: the call tree, what runs at ▶, and the chosen stop be
   expect(frame).toMatch(/running at ▶  main\.ts:1 › pay\.ts:1/)
   expect(frame).toMatch(/▶  2  │ pay\.ts:1/)
   expect(frame).toMatch(/n  3  │ send\.ts:1/)
-  expect(frame).toMatch(/STOP 2  you're here/)
-  expect(frame).toContain("RUNNING")
 })
 
 test("enter in the route goes to the stop chosen", async () => {
@@ -216,7 +214,7 @@ test("enter in the route goes to the stop chosen", async () => {
     async (input, screen) => {
       await screen.shows("1 / ")
       input.pressKey("r")
-      await screen.shows("RUNNING")
+      await screen.shows("running at ▶")
       input.pressArrow("down")
       await screen.drawn()
       input.pressArrow("down")
@@ -229,7 +227,7 @@ test("enter in the route goes to the stop chosen", async () => {
   )
 
   expect(frame).toContain("3 / 3")
-  expect(frame).not.toContain("RUNNING")
+  expect(frame).not.toContain("running at ▶")
 })
 
 test("← in the route folds a call's stops into its row, and n then steps past them", async () => {
@@ -237,7 +235,7 @@ test("← in the route folds a call's stops into its row, and n then steps past 
   const steps = async (input: Input, screen: Screen) => {
     await screen.shows("1 / ")
     input.pressKey("r")
-    await screen.shows("RUNNING")
+    await screen.shows("running at ▶")
     input.pressArrow("left")
     await screen.shows("2 stops")
   }
@@ -266,7 +264,7 @@ test("tab in the route lays the stops out by repo, then as a tree of their files
     async (input, screen) => {
       await screen.shows("1 / ")
       input.pressKey("r")
-      await screen.shows("RUNNING")
+      await screen.shows("running at ▶")
       input.pressTab()
       await screen.drawn()
       input.pressTab()
@@ -288,7 +286,7 @@ test("a hop says what carries it, beside the code and in the route", async () =>
     // each n reaches the next stop, r the route
     for (const [i, key] of keys.entries()) {
       input.pressKey(key)
-      await screen.shows(key === "n" ? `${String(i + 2)} / ` : "RUNNING")
+      await screen.shows(key === "n" ? `${String(i + 2)} / ` : "running at ▶")
     }
   }
   const stop = await frameAfter(

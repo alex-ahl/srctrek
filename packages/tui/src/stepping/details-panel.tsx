@@ -1,35 +1,13 @@
 import { type RGBA, TextAttributes } from "@opentui/core"
 import { useKeyboard } from "@opentui/react"
 import type { StepView } from "@srctrek/core"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Separated } from "../ui/separated"
 import { fit } from "../ui/text"
 import { COLOUR, useTones } from "../ui/theme"
+import { codeIn, useCitedFiles } from "./cited"
 import { type DetailLine, detailLines } from "./details"
 import type { Look } from "./peek"
-
-// The cited files' lines, read once each as the panel opens, by path.
-function useCitedFiles(view: StepView): ReadonlyMap<string, readonly string[]> {
-  const [files, setFiles] = useState<ReadonlyMap<string, readonly string[]>>(new Map())
-
-  useEffect(() => {
-    let current = true
-    const paths = [...new Set(view.came_from?.cites.map((cite) => cite.path) ?? [])]
-    void Promise.all(
-      paths.map(async (path) => {
-        const text = await Bun.file(path)
-          .text()
-          .catch(() => "")
-        return [path, text.split("\n")] as const
-      }),
-    ).then((read) => current && setFiles(new Map(read)))
-    return () => {
-      current = false
-    }
-  }, [view])
-
-  return files
-}
 
 // The lines in view: from the top, moving down so the chosen line stays a few from the bottom,
 // then `beyond` lines further, read past the last line that leads somewhere.
@@ -57,12 +35,7 @@ type Props = {
  */
 export function DetailsPanel({ view, width, height, onGo, onOpen, onClose, tint }: Props) {
   const tones = useTones()
-  const files = useCitedFiles(view)
-  const lines = detailLines(
-    view,
-    width - 2,
-    (path, line) => files.get(path)?.[line - 1]?.trim() ?? "",
-  )
+  const lines = detailLines(view, width - 2, codeIn(useCitedFiles(view)))
   const leads = lines.flatMap((line, at) =>
     line.goes === undefined && line.opens === undefined ? [] : [at],
   )

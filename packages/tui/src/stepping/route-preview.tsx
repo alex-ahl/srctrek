@@ -1,107 +1,229 @@
 import { TextAttributes } from "@opentui/core"
-import { fit, fitPath } from "../ui/text"
-import { COLOUR, type Tone, useTones } from "../ui/theme"
-import { type RouteStop, insideOf, runningAt } from "./route"
-import { SEPARATOR } from "../ui/separator"
+import type { StepView } from "@srctrek/core"
+import { fit, fitPath, wrap } from "../ui/text"
+import { COLOUR, useTones } from "../ui/theme"
+import { codeIn, useCitedFiles } from "./cited"
+import type { CodeAt } from "./details"
+import { howNext } from "./next"
+import type { RouteStop } from "./route"
 
-/** A line of the preview: its text and look. */
-type PreviewLine = Readonly<{ text: string; tone?: Tone; bold?: boolean }>
+// "REACHED FROM  receiptEmail": a heading dim, then the stop it names in bold, and `after` dim;
+// a name too long to fit beside the heading goes under it, wrapped.
+function Titled({
+  title,
+  name,
+  after = "",
+  width,
+}: {
+  title: string
+  name: string
+  after?: string
+  width: number
+}) {
+  const tones = useTones()
+  const head = `${title}  `
+  if (head.length + name.length + after.length <= width) {
+    return (
+      <text>
+        <span fg={tones.dim}>{head}</span>
+        <span fg={COLOUR.text} attributes={TextAttributes.BOLD}>
+          {name}
+        </span>
+        <span fg={tones.dim}>{after}</span>
+      </text>
+    )
+  }
 
-const blank: PreviewLine = { text: "" }
-
-// "STOP 4  you're here".
-function headLines(stop: RouteStop, here: boolean, width: number): PreviewLine[] {
-  const state = here ? "  you're here" : stop.visited ? "  seen" : ""
-  const changed = stop.changed ? "  + changed" : ""
-  const room = width - stop.repo.length - 3 - changed.length
-  return [
-    { text: `STOP ${String(stop.number)}${state}`, tone: "dim" },
-    { text: fit(stop.name, width), bold: true },
-    ...(stop.hop && stop.through !== undefined
-      ? [{ text: fit(`↯ ${stop.through}`, width), tone: "busy" as const }]
-      : []),
-    {
-      text: `${stop.repo}${SEPARATOR}${fitPath(`${stop.file}:${String(stop.line)}`, room)}${changed}`,
-      tone: "dim",
-    },
-  ]
+  const lines = wrap(name, width)
+  const last = lines.length - 1
+  const afterFits = (lines[last]?.length ?? 0) + after.length <= width
+  return (
+    <box flexDirection="column" style={{ flexShrink: 0 }}>
+      <text fg={tones.dim}>{title}</text>
+      {lines.map((line, i) => (
+        <text key={i}>
+          <span fg={COLOUR.text} attributes={TextAttributes.BOLD}>
+            {line}
+          </span>
+          <span fg={tones.dim}>{i === last && afterFits ? after : ""}</span>
+        </text>
+      ))}
+      {!afterFits && <text fg={tones.dim}>{after.replace(/^, /, "")}</text>}
+    </box>
+  )
 }
 
-// Its predicted values, each labelled predicted.
-function valueLines(stop: RouteStop, width: number): PreviewLine[] {
-  return stop.values.map((value) => {
-    const subject = value.role === "return" ? "returns" : value.name
-    const sign = value.uncertain === true ? "≈?" : "≈"
-    return {
-      text: fit(`line ${String(value.line)}  ${subject} ${sign} ${value.value}   predicted`, width),
-      tone: "dim",
-    }
-  })
+// Before each line of a cited line's code.
+const CODE_INDENT = "  "
+
+// A line of code with every `name` in it lit, the part that leads to the stop.
+function Lit({ code, name }: { code: string; name: string }) {
+  const tones = useTones()
+  const parts = name === "" ? [code] : code.split(name)
+  return (
+    <text fg={COLOUR.text}>
+      {CODE_INDENT}
+      {parts.map((part, i) => (
+        <span key={i}>
+          {i > 0 && (
+            <span fg={tones.accent} attributes={TextAttributes.BOLD}>
+              {name}
+            </span>
+          )}
+          {part}
+        </span>
+      ))}
+    </text>
+  )
 }
 
-// The functions running at the stop, outermost first, each a step further in.
-function runningLines(route: readonly RouteStop[], at: number, width: number): PreviewLine[] {
-  const frames = runningAt(route, at)
-  return [
-    blank,
-    { text: "RUNNING", tone: "dim" },
-    ...frames.map((index, level): PreviewLine => {
-      const frame = route[index]
-      const text = `${"  ".repeat(level)}${frame?.name ?? ""}`
-      return { text: fit(text, width), ...(index === at ? {} : { tone: "dim" as const }) }
-    }),
-  ]
+// The lines the link to a stop cites, each line's code whole, wrapped, the stop's name lit in it;
+// where it cites more than one line, or another file, each says where it is.
+function Evidence({
+  view,
+  stop,
+  from,
+  codeAt,
+  width,
+}: {
+  view: StepView
+  stop: RouteStop
+  from: RouteStop
+  codeAt: CodeAt
+  width: number
+}) {
+  const tones = useTones()
+  const cites = view.came_from?.cites ?? []
+  const placed = cites.length > 1 || cites.some((cite) => cite.file !== from.file)
+  return cites.map((cite, i) => (
+    <box key={i} flexDirection="column" style={{ flexShrink: 0 }}>
+      {placed && (
+        <text fg={tones.dim}>{fitPath(`${cite.file}, line ${String(cite.line)}`, width)}</text>
+      )}
+      {wrap(codeAt(cite.path, cite.line), width - CODE_INDENT.length).map((line, at) => (
+        <Lit key={at} code={line} name={stop.name} />
+      ))}
+    </box>
+  ))
 }
 
-function underLines(route: readonly RouteStop[], at: number): PreviewLine[] {
-  const under = insideOf(route, at)
-  return under === 0
-    ? []
-    : [
-        blank,
-        { text: `calls on: ${String(under)} stop${under === 1 ? "" : "s"} under it`, tone: "dim" },
-      ]
+// How the stop is reached: "REACHED FROM checkout, line 16", then that line's code, the call in it
+// lit; a link with no evidence of its own says it's guessed.
+function Reached({
+  route,
+  stop,
+  view,
+  codeAt,
+  width,
+}: {
+  route: readonly RouteStop[]
+  stop: RouteStop
+  view: StepView | undefined
+  codeAt: CodeAt
+  width: number
+}) {
+  const tones = useTones()
+  const link = view?.came_from ?? undefined
+  const from = route.find((each) => each.id === link?.id)
+  if (view === undefined || link === undefined || from === undefined) {
+    return null
+  }
+
+  const [only] = link.cites
+  const line =
+    link.cites.length === 1 && only !== undefined && only.file === from.file
+      ? `, line ${String(only.line)}`
+      : ""
+  return (
+    <box flexDirection="column" style={{ flexShrink: 0 }}>
+      <Titled title={link.label.toUpperCase()} name={from.name} after={line} width={width} />
+      <Evidence view={view} stop={stop} from={from} codeAt={codeAt} width={width} />
+      {link.guessed && <text fg={tones.warn}>guessed: matched by name, no line cited</text>}
+    </box>
+  )
 }
 
-/** The chosen stop beside the tree: where it is, its values, what's running; its narration under both. */
-export function Preview({
+// Where the stop goes after it, where that isn't the row under it: back to its caller, or a hop.
+function Then({
   route,
   at,
-  here,
+  view,
   width,
-  height,
 }: {
   route: readonly RouteStop[]
   at: number
-  here: number
+  view: StepView | undefined
+  width: number
+}) {
+  const stop = route[at]
+  const after = route.find((each) => each.id === view?.next.to?.id)
+  if (stop === undefined || after === undefined || after === route[at + 1]) {
+    return null
+  }
+
+  return (
+    <box style={{ flexShrink: 0, marginTop: 1 }}>
+      <Titled title={`THEN ${howNext(stop, after)}`} name={after.name} width={width} />
+    </box>
+  )
+}
+
+// Its predicted values under a heading that says they're predicted, each on its line: the line
+// and what it names dim, the value in its tone.
+function Values({ stop, width }: { stop: RouteStop; width: number }) {
+  const tones = useTones()
+  if (stop.values.length === 0) {
+    return null
+  }
+
+  return (
+    <box flexDirection="column" style={{ flexShrink: 0, marginTop: 1 }}>
+      <text fg={tones.dim}>PREDICTED, IN THIS EXAMPLE</text>
+      {stop.values.map((value, i) => {
+        const subject = value.role === "return" ? "returns" : value.name
+        const before = `line ${String(value.line)}  ${subject} ${value.uncertain === true ? "≈?" : "≈"} `
+        return (
+          <text key={i} fg={tones.dim}>
+            {before}
+            <span fg={tones.value}>{fit(value.value, Math.max(1, width - before.length))}</span>
+          </text>
+        )
+      })}
+    </box>
+  )
+}
+
+/**
+ * Beside the route, what its rows don't say of the chosen stop: how it's reached, with the
+ * evidence; where it goes, where that isn't the next row; and its values. Its narration is under
+ * both.
+ */
+export function Preview({
+  route,
+  at,
+  width,
+  height,
+  viewAt,
+}: {
+  route: readonly RouteStop[]
+  at: number
   width: number
   height: number
+  // a stop as it would be stepped to
+  viewAt: (id: string) => StepView | undefined
 }) {
-  const tones = useTones()
   const stop = route[at]
+  const view = stop === undefined ? undefined : viewAt(stop.id)
+  const codeAt = codeIn(useCitedFiles(view))
   if (stop === undefined) {
     return null
   }
 
-  const lines: PreviewLine[] = [
-    ...headLines(stop, at === here, width),
-    ...(stop.values.length === 0 ? [] : [blank]),
-    ...valueLines(stop, width),
-    ...runningLines(route, at, width),
-    ...underLines(route, at),
-  ]
-
   return (
-    <box flexDirection="column" style={{ width, flexShrink: 0 }}>
-      {lines.slice(0, height).map((line, i) => (
-        <text
-          key={i}
-          fg={line.tone === undefined ? COLOUR.text : tones[line.tone]}
-          attributes={line.bold === true ? TextAttributes.BOLD : 0}
-        >
-          {line.text}
-        </text>
-      ))}
+    <box flexDirection="column" style={{ width, height, overflow: "hidden", flexShrink: 0 }}>
+      <Reached route={route} stop={stop} view={view} codeAt={codeAt} width={width} />
+      <Then route={route} at={at} view={view} width={width} />
+      <Values stop={stop} width={width} />
     </box>
   )
 }

@@ -200,7 +200,7 @@ export function CallTree({
   const chosenRow = rows.indexOf(chosen)
 
   return (
-    <box flexDirection="column" style={{ width, flexShrink: 0 }}>
+    <box flexDirection="column" style={{ width, flexShrink: 0, flexGrow: 1 }}>
       {rows.map((index, row) => (
         <TreeRow
           key={route[index]?.id ?? index}

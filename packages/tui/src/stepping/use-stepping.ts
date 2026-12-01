@@ -66,6 +66,8 @@ export type Stepping =
       dirOf: (repo: string) => string | undefined
       // the change to the stop's file, over the trek's range
       changeAt: (view: StepView) => Promise<DiffLine[]>
+      // a stop as it would be stepped to, the trek staying where it is
+      viewAt: (id: string) => StepView | undefined
     }>
   | Readonly<{ kind: "failed"; why: string }>
 
@@ -132,5 +134,9 @@ export function useStepping(root: string, name: string): Stepping {
     fold,
     dirOf,
     changeAt: (step) => changeOf(open.session, dirOf(step.repo) ?? root, step.repo, step.file),
+    viewAt: (id) => {
+      const at = sessionView(stepTo(open.session, id), open.context)
+      return at.kind === "step" ? at : undefined
+    },
   }
 }

@@ -1,4 +1,5 @@
 import { type RGBA, TextAttributes } from "@opentui/core"
+import type { StepView } from "@srctrek/core"
 import { fit } from "../ui/text"
 import { COLOUR, useTones } from "../ui/theme"
 import { type RouteStop, runningAt } from "./route"
@@ -10,9 +11,11 @@ import { FileTree } from "./route-file-tree"
 import { RepoLanes } from "./route-repos"
 import { CallTree, type Where } from "./route-tree"
 
-// The preview beside the tree from this width, and its share of it.
+// The preview beside the tree from this width; its share of it, between these widths.
 const PREVIEW_FROM = 90
-const PREVIEW_WIDTH = 46
+const PREVIEW_SHARE = 0.35
+const PREVIEW_LEAST = 46
+const PREVIEW_MOST = 60
 // The line naming what's running at ▶, and the gap under it.
 const HEAD_LINES = 2
 // The rows of stops the narration under them leaves in view.
@@ -87,6 +90,8 @@ type Props = {
   // the narration slid up under the route, else down to one line; and the key that slides it
   narrationOpen: boolean
   onNarration: () => void
+  // a stop as it would be stepped to, for the preview
+  viewAt: (id: string) => StepView | undefined
 }
 
 /**
@@ -105,7 +110,11 @@ export function RouteMap(props: Props) {
   const { chosen, view, narrow, shown, files } = useMapKeys({ ...props, at })
   const where: Where = { here: at, next, running: runningAt(route, at) }
   const preview = width >= PREVIEW_FROM
-  const treeWidth = preview ? width - PREVIEW_WIDTH - 2 : width
+  const previewWidth = Math.min(
+    PREVIEW_MOST,
+    Math.max(PREVIEW_LEAST, Math.round(width * PREVIEW_SHARE)),
+  )
+  const treeWidth = preview ? width - previewWidth - 2 : width
   const stop = shown.length > 0 ? route[chosen] : undefined
   const { narration, sheet } = sheetOf(stop, width, height, props.narrationOpen)
   const rows = height - HEAD_LINES - sheet
@@ -113,19 +122,27 @@ export function RouteMap(props: Props) {
 
   return (
     <box flexDirection="column" style={{ flexGrow: 1 }}>
-      <RunningLine route={route} where={where} width={width} />
-      <NarrowLine narrow={narrow} count={shown.length} />
       <box flexDirection="row" style={{ flexGrow: 1 }}>
-        {view === "calls" && <CallTree {...shared} shown={shown} folded={folded} />}
-        {view === "repos" && <RepoLanes {...shared} shown={shown} />}
-        {view === "files" && <FileTree {...shared} files={files} />}
+        <box flexDirection="column" style={{ flexShrink: 0, width: treeWidth }}>
+          <RunningLine route={route} where={where} width={treeWidth} />
+          <NarrowLine narrow={narrow} count={shown.length} />
+          {view === "calls" && <CallTree {...shared} shown={shown} folded={folded} />}
+          {view === "repos" && <RepoLanes {...shared} shown={shown} />}
+          {view === "files" && <FileTree {...shared} files={files} />}
+        </box>
         {preview && shown.length > 0 && (
           <box
             border={["left"]}
             borderColor={tones.dim}
             style={{ paddingLeft: 1, marginLeft: 1, flexShrink: 0 }}
           >
-            <Preview route={route} at={chosen} here={at} width={PREVIEW_WIDTH} height={rows} />
+            <Preview
+              route={route}
+              at={chosen}
+              width={previewWidth}
+              height={height - sheet}
+              viewAt={props.viewAt}
+            />
           </box>
         )}
       </box>
