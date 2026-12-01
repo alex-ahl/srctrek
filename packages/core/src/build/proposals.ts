@@ -28,6 +28,14 @@ export const ProposedRepoSchema = z.object({
 
 export type ProposedRepo = z.infer<typeof ProposedRepoSchema>
 
+/**
+ * A proposal as recorded: with the name of the trek of the change it was made for, whose screen
+ * shows it.
+ */
+const RecordedProposalSchema = ProposedRepoSchema.extend({ change: z.string().min(1) })
+
+export type RecordedProposal = z.infer<typeof RecordedProposalSchema>
+
 const PROPOSED_REPOS = join(".srctrek", "proposed-repos.json")
 
 /** Why `proposal` can't be recorded: its name is taken, or its evidence doesn't hold. */
@@ -47,23 +55,23 @@ export async function proposalProblems(
 }
 
 /** The repos proposed in `root` and not yet added or dismissed. */
-export async function loadProposals(root: string): Promise<ProposedRepo[]> {
+export async function loadProposals(root: string): Promise<RecordedProposal[]> {
   try {
     const text = await readFile(join(root, PROPOSED_REPOS), "utf8")
-    const parsed = z.array(ProposedRepoSchema).safeParse(JSON.parse(text))
+    const parsed = z.array(RecordedProposalSchema).safeParse(JSON.parse(text))
     return parsed.success ? parsed.data : []
   } catch {
     return []
   }
 }
 
-async function writeProposals(root: string, proposals: ProposedRepo[]): Promise<void> {
+async function writeProposals(root: string, proposals: RecordedProposal[]): Promise<void> {
   await mkdir(join(root, ".srctrek"), { recursive: true })
   await writeFile(join(root, PROPOSED_REPOS), JSON.stringify(proposals, null, 2) + "\n")
 }
 
 /** Records `proposal`, replacing an earlier one by the same name. */
-export async function saveProposal(root: string, proposal: ProposedRepo): Promise<string> {
+export async function saveProposal(root: string, proposal: RecordedProposal): Promise<string> {
   const others = (await loadProposals(root)).filter(({ name }) => name !== proposal.name)
   await writeProposals(root, [...others, proposal])
 

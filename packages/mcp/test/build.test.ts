@@ -212,7 +212,7 @@ describe("building a trek over trek mcp", () => {
     expect(recorded.text).toMatch(/^saved 1 triggers to .*\/\.srctrek\/triggers\/.*-code\.json$/)
   })
 
-  test("records a repo the route leads into, checking its evidence, and says when it can't open it", async () => {
+  test("records a repo the route leads into, for the change open, checking its evidence, and says when it can't open it", async () => {
     const dir = await makeFeatureRepo()
     const repo = basename(dir)
     client = new McpTestClient(dir)
@@ -233,7 +233,7 @@ describe("building a trek over trek mcp", () => {
 
     const proposed = await client.call("propose_repo", proposal(1))
     expect(proposed.text).toBe(proposalUnopenedAnswer("payments", "no source was given"))
-    expect(await loadProposals(dir)).toEqual([proposal(1)])
+    expect(await loadProposals(dir)).toEqual([{ ...proposal(1), change: "feature" }])
 
     const missing = await client.call("propose_repo", { ...proposal(1), source: "../nowhere" })
     expect(missing.text).toContain("it isn't opened (no repo at ../nowhere")

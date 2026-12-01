@@ -5,7 +5,7 @@ import {
   type NearbyCheckout,
   type OpenPullRequest,
   type OverviewView,
-  type ProposedRepo,
+  type RecordedProposal,
   type PullRequestDetails,
   type RepoBranches,
   type TrekEntry,
@@ -57,7 +57,7 @@ export type Sources = Readonly<{
   open: (args: string[]) => Promise<OpenChange>
   stamp: Stamp
   entries: () => Promise<TrekEntry[]>
-  proposals: () => Promise<ProposedRepo[]>
+  proposals: () => Promise<RecordedProposal[]>
   addRepo: (name: string, location?: string) => Promise<void>
   dismissRepo: (name: string) => Promise<void>
   stopBuild: (name: string) => Promise<void>

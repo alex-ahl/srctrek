@@ -287,7 +287,8 @@ function landingSplit(own: TrekStatus, proposal?: ProposedRepo, more: OpenPullRe
     open: (args) => Promise.resolve(openedBy(args, own)),
     stamp: () => Promise.resolve("still"),
     entries: () => Promise.resolve([]),
-    proposals: () => Promise.resolve(proposal === undefined ? [] : [proposal]),
+    proposals: () =>
+      Promise.resolve(proposal === undefined ? [] : [{ ...proposal, change: own.name }]),
     addRepo: done,
     dismissRepo: done,
     stopBuild: done,

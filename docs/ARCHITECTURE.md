@@ -86,7 +86,8 @@ local repos / PR URLs ──► core (trek process) ◄──► mcp ◄──�
   it: on the branch the work is on, as part of the change, when the repo has it, locally or
   as a remote-tracking branch as of the last fetch; else at its default branch, and the trek
   flags the hop as possibly missing the change's side there.
-  With the user's approval the repo is appended to the repos list under its name; for a
+  The proposal is recorded for the change it was made for, and shown on that change's screen;
+  with the user's approval the repo is appended to the repos list under its name; for a
   proposal without a source, the user gives the location when adding it.
 - A repo given or listed more than once, or listed and also changed, is kept once; two
   repos can't share a name, since steps name their repo.

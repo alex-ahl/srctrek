@@ -50,7 +50,7 @@ describe("proposed repos", () => {
 
   test("are kept by name until added or dismissed", async () => {
     const dir = await makeBranchRepo()
-    const first = payments("app", 1)
+    const first = { ...payments("app", 1), change: "feature" }
     const again = { ...first, reason: "found again" }
 
     await saveProposal(dir, first)
@@ -66,7 +66,7 @@ describe("proposed repos", () => {
     // written by hand, without a final newline
     await mkdir(join(dir, ".srctrek"))
     await writeFile(join(dir, ".srctrek/repos"), "../web")
-    await saveProposal(dir, payments("app", 1))
+    await saveProposal(dir, { ...payments("app", 1), change: "feature" })
 
     await acceptProposal(dir, "payments")
 
@@ -83,7 +83,7 @@ describe("proposed repos", () => {
   test("without a source, are added only where the user says the repo lives", async () => {
     const dir = await makeBranchRepo()
     const { source: _, ...unknown } = payments("app", 1)
-    await saveProposal(dir, unknown)
+    await saveProposal(dir, { ...unknown, change: "feature" })
 
     const refused = await acceptProposal(dir, "payments").then(
       () => "",

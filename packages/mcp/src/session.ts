@@ -264,7 +264,8 @@ export async function proposeRepo(
     return { session, answer: { problems } }
   }
 
-  await saveProposal(session.cwd, proposal)
+  const change = await trekNameFor(currentChange(session))
+  await saveProposal(session.cwd, { ...proposal, change })
   if (proposal.source === undefined) {
     return { session, answer: { notOpened: "no source was given" } }
   }

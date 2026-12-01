@@ -399,6 +399,7 @@ test("a repo the agent proposes, once added, leaves the change's screen", async 
     source: "../billing",
     reason: "refunds post to the ledger in billing",
     evidence: [{ repo: "web", file: "ledger.ts", line: 3 }],
+    change: "feature-refunds",
   }
   let added = false
   const proposals = () => Promise.resolve(added ? [] : [billing])
@@ -417,6 +418,23 @@ test("a repo the agent proposes, once added, leaves the change's screen", async 
   )
 
   expect(frame).toContain("◐ building")
+})
+
+test("a repo the agent proposed for another change isn't shown on this one", async () => {
+  const billing = {
+    name: "billing",
+    source: "../billing",
+    reason: "refunds post to the ledger in billing",
+    evidence: [{ repo: "web", file: "ledger.ts", line: 3 }],
+    change: "pr-12",
+  }
+  const proposals = () => Promise.resolve([billing])
+  const open = () => Promise.resolve(changeWith(() => Promise.resolve(building)))
+  const frame = await narrow(app(".", OWN_CHANGE, sources({ open, proposals })), (_input, on) =>
+    on.shows("◐ building"),
+  )
+
+  expect(frame).not.toContain("billing")
 })
 
 test("code as it is, its ways in found, lists them; esc goes to the landing page", async () => {

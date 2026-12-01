@@ -226,6 +226,7 @@ export {
   proposalProblems,
   saveProposal,
   type ProposedRepo,
+  type RecordedProposal,
 } from "./build/proposals"
 export {
   nearbyCheckouts,
