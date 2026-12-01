@@ -9,7 +9,10 @@ import { SEPARATOR } from "../ui/separator"
 
 // The column's width, beside the code on a terminal wide enough to spare it.
 export const SIDE_WIDTH = 40
-const ROOM = SIDE_WIDTH - 2
+// Its line apart from the code, and the room after it.
+const EDGE = 1
+const GAP = 2
+const ROOM = SIDE_WIDTH - EDGE - GAP
 // What a stop says, beside the code, before it's cut.
 const SUMMARY_LINES = 3
 
@@ -143,7 +146,12 @@ export function Side({ route, near }: { route: readonly RouteStop[]; near: Near 
   const before = route[near.previous ?? -1]
 
   return (
-    <box flexDirection="column" style={{ width: SIDE_WIDTH, paddingLeft: 2, flexShrink: 0 }}>
+    <box
+      flexDirection="column"
+      border={["left"]}
+      borderColor={tones.dim}
+      style={{ width: SIDE_WIDTH, paddingLeft: GAP, flexShrink: 0 }}
+    >
       <Heading title="NEXT" letter="n" />
       {after === undefined || here === undefined ? (
         <text fg={tones.dim}>the end of the trek</text>
