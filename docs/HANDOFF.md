@@ -10,25 +10,30 @@
   down the gutter beside the step's lines; as the stop opens, the code ends its step two lines over
   the rule, and the line runs on, dashed, into it. A step too tall for that opens at its first line.
   `space` slides the narration down to one line and back up, and it stays as it's left from stop
-  to stop. Where it would leave fewer than five lines of code, the summary is cut first.
+  to stop. The predicted values follow the summary, each by its line, under
+  `PREDICTED, IN THIS EXAMPLE`. Where it would leave fewer than five lines of code, the summary is
+  cut first, then the values.
+- `d` grows the narration in place, under the same rule, with what only the details hold: the
+  details, `REACHED FROM` and the cited line's code with the call to the step lit, the context,
+  and the questions; up to 60% of the body.
 - The route map draws the chosen stop's narration the same way, under the tree, `space` shared with
-  the stops. In the call tree, the chosen row carries the solid line, dashed on down to the rule.
+  the stops. In every layout, the chosen row carries the solid line, dashed on down to the rule.
 - Beside the route, the column runs from the top and shows what the rows don't: the stop the chosen
   one is reached from and the line its link cites, that line's code whole with the call lit, or
-  `guessed` where it cites none; where it goes after, when that isn't the next row; and its values,
-  under `PREDICTED, IN THIS EXAMPLE`. It takes 46 to 60 columns.
+  `guessed` where it cites none; and where it goes after, when that isn't the next row. It takes 46
+  to 60 columns.
 - The column beside a stop's code takes about 30% of the terminal, 40 to 56 columns, the code
   keeping at least 88. A predicted value gets what its line's code leaves.
 - A stop's summary beside the code shows its values without their markers. The route's title bar
-  says `r close`.
-- A panel that takes the keys slides up under a solid accent rule: add repos, the editor picker
-  (`STEP TREKS IN`, over the footer with its keys), the text prompt. The narration's rule is dashed;
-  the screen's frame is dim.
+  says `r close`. In a trek through one repo, the title bar and the column beside the code leave
+  out the repo, and the title bar the stop's place among its repo's.
+- The accent's rules: dashed for what belongs to the step, its narration grown or not, joined to
+  the line down from its code; solid for a task of its own that slides up, add repos, the editor
+  picker (`STEP TREKS IN`, over the footer with its keys), the text prompt. The screen's frame is
+  dim.
 
 **Next**
 
-- The line from the chosen row to the narration in the route's repos and files layouts.
-- A stop's predicted values under its narration, as the route's column shows them.
 - Plan C: several treks of one change, listed on its screen (`docs/design/trying.html`).
 - Changing the base branch the changes are measured against, from the landing page.
 - The older-guide screen capture.
