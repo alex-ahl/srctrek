@@ -4,6 +4,7 @@ import { fit } from "../ui/text"
 import { COLOUR, useTones } from "../ui/theme"
 import { type RouteStop, runningAt } from "./route"
 import { useMapKeys } from "./route-keys"
+import type { Ends } from "./use-stepping"
 import { type Narrow, narrowText } from "./route-narrow"
 import { NarrationSheet, SHEET_CHROME, narrationLines, sheetRows } from "./narration"
 import { Preview } from "./route-preview"
@@ -92,6 +93,8 @@ type Props = {
   onNarration: () => void
   // a stop as it would be stepped to, for the preview
   viewAt: (id: string) => StepView | undefined
+  // where the trek starts and ends, beside its first and last stops
+  ends: Ends
 }
 
 /**
@@ -142,6 +145,7 @@ export function RouteMap(props: Props) {
               width={previewWidth}
               height={height - sheet}
               viewAt={props.viewAt}
+              ends={props.ends}
             />
           </box>
         )}

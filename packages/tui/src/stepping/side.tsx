@@ -77,7 +77,8 @@ function Heading({ title, letter }: { title: string; letter: string }) {
 }
 
 // Where a neighbouring stop is: "this file  ¦  line 40" in the stop's own file, else its path, cut
-// from the left so the folder and file show, after its repo in a trek through several.
+// from the left so the folder and file show, after its repo in a trek through several; from the
+// end, where it's its own `from`, its path.
 function PlaceLine({
   stop,
   from,
@@ -90,7 +91,7 @@ function PlaceLine({
   repos: boolean
 }) {
   const tones = useTones()
-  if (stop.repo === from.repo && stop.file === from.file) {
+  if (stop !== from && stop.repo === from.repo && stop.file === from.file) {
     return <text fg={tones.dim}>{`this file${SEPARATOR}line ${String(stop.line)}`}</text>
   }
 
@@ -176,6 +177,44 @@ function PastLine({ near }: { near: Near }) {
   return <text fg={tones.dim}>{`past ${String(past)} folded stop${past === 1 ? "" : "s"}`}</text>
 }
 
+// Where n goes: the next stop in full, past any folded calls; nothing after the last.
+function NextPart({
+  route,
+  near,
+  room,
+  repos,
+}: {
+  route: readonly RouteStop[]
+  near: Near
+  room: number
+  repos: boolean
+}) {
+  const tones = useTones()
+  const here = route[near.at]
+  const after = route[near.next ?? -1]
+  if (here === undefined) {
+    return <text fg={tones.dim}>nothing: the trek ends here</text>
+  }
+
+  if (after === undefined) {
+    return <text fg={tones.dim}>the end of the trek</text>
+  }
+
+  return (
+    <>
+      <Neighbour
+        how={howNext(here, after)}
+        stop={after}
+        from={here}
+        full
+        room={room}
+        repos={repos}
+      />
+      <PastLine near={near} />
+    </>
+  )
+}
+
 /** Beside the code: where n goes and where p goes back to, the next one in full. */
 export function Side({
   route,
@@ -190,7 +229,6 @@ export function Side({
   const repos = throughRepos(route)
   const tones = useTones()
   const here = route[near.at]
-  const after = route[near.next ?? -1]
   const before = route[near.previous ?? -1]
 
   return (
@@ -201,31 +239,17 @@ export function Side({
       style={{ width, paddingLeft: GAP, flexShrink: 0 }}
     >
       <Heading title="NEXT" letter="n" />
-      {after === undefined || here === undefined ? (
-        <text fg={tones.dim}>the end of the trek</text>
-      ) : (
-        <>
-          <Neighbour
-            how={howNext(here, after)}
-            stop={after}
-            from={here}
-            full
-            room={room}
-            repos={repos}
-          />
-          <PastLine near={near} />
-        </>
-      )}
+      <NextPart route={route} near={near} room={room} repos={repos} />
       <box style={{ marginTop: 1 }}>
         <Heading title="PREVIOUS" letter="p" />
       </box>
-      {before === undefined || here === undefined ? (
+      {before === undefined ? (
         <text fg={tones.dim}>the overview</text>
       ) : (
         <Neighbour
-          how={howBack(here, before)}
+          how={here === undefined ? "the last stop," : howBack(here, before)}
           stop={before}
-          from={here}
+          from={here ?? before}
           full={false}
           room={room}
           repos={repos}

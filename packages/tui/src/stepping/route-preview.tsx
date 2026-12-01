@@ -6,6 +6,9 @@ import { codeIn, useCitedFiles } from "./cited"
 import type { CodeAt } from "./details"
 import { howNext } from "./next"
 import type { RouteStop } from "./route"
+import type { Ends } from "./use-stepping"
+import { SEPARATOR } from "../ui/separator"
+import { Valued, wrapValues } from "../ui/values"
 
 // "REACHED FROM  receiptEmail": a heading dim, then the stop it names in bold, and `after` dim;
 // a name too long to fit beside the heading goes under it, wrapped.
@@ -143,35 +146,63 @@ function Reached({
   )
 }
 
-// Where the stop goes after it, where that isn't the row under it: back to its caller, or a hop.
+// Text under a heading dim, its values in their tone.
+function Told({ title, text, width }: { title: string; text: string; width: number }) {
+  const tones = useTones()
+  return (
+    <box flexDirection="column" style={{ flexShrink: 0 }}>
+      <text fg={tones.dim}>{title}</text>
+      {wrapValues(text, width).map((line, i) => (
+        <text key={i} fg={COLOUR.text}>
+          <Valued line={line} />
+        </text>
+      ))}
+    </box>
+  )
+}
+
+// Where the stop goes after it, where that isn't the row under it: back to its caller, or a hop;
+// after the last, the end of the trek and the outcome it predicts.
 function Then({
   route,
   at,
   view,
+  ends,
   width,
 }: {
   route: readonly RouteStop[]
   at: number
   view: StepView | undefined
+  ends: Ends
   width: number
 }) {
+  const tones = useTones()
   const stop = route[at]
   const after = route.find((each) => each.id === view?.next.to?.id)
-  if (stop === undefined || after === undefined || after === route[at + 1]) {
+  if (stop === undefined || view === undefined || after === route[at + 1]) {
     return null
   }
 
   return (
-    <box style={{ flexShrink: 0, marginTop: 1 }}>
-      <Titled title={`THEN ${howNext(stop, after)}`} name={after.name} width={width} />
+    <box flexDirection="column" style={{ flexShrink: 0, marginTop: 1 }}>
+      {after === undefined ? (
+        <>
+          <text fg={tones.dim}>THEN THE END OF THE TREK</text>
+          <box style={{ marginTop: 1 }}>
+            <Told title="OUTCOME, PREDICTED" text={ends.outcome} width={width} />
+          </box>
+        </>
+      ) : (
+        <Titled title={`THEN ${howNext(stop, after)}`} name={after.name} width={width} />
+      )}
     </box>
   )
 }
 
 /**
  * Beside the route, what its rows don't say of the chosen stop: how it's reached, with the
- * evidence; and where it goes, where that isn't the next row. Its narration and values are under
- * both.
+ * evidence, or from the trigger; and where it goes, where that isn't the next row, or the end and
+ * the outcome. Its narration and values are under both.
  */
 export function Preview({
   route,
@@ -179,6 +210,7 @@ export function Preview({
   width,
   height,
   viewAt,
+  ends,
 }: {
   route: readonly RouteStop[]
   at: number
@@ -186,6 +218,7 @@ export function Preview({
   height: number
   // a stop as it would be stepped to
   viewAt: (id: string) => StepView | undefined
+  ends: Ends
 }) {
   const stop = route[at]
   const view = stop === undefined ? undefined : viewAt(stop.id)
@@ -196,8 +229,15 @@ export function Preview({
 
   return (
     <box flexDirection="column" style={{ width, height, overflow: "hidden", flexShrink: 0 }}>
+      {view?.came_from === null && (
+        <Told
+          title="STARTS FROM THE TRIGGER"
+          text={`${ends.trigger.kind}${SEPARATOR}${ends.trigger.input}`}
+          width={width}
+        />
+      )}
       <Reached route={route} stop={stop} view={view} codeAt={codeAt} width={width} />
-      <Then route={route} at={at} view={view} width={width} />
+      <Then route={route} at={at} view={view} ends={ends} width={width} />
     </box>
   )
 }

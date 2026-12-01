@@ -1,10 +1,13 @@
-import { TextAttributes } from "@opentui/core"
+import { type RGBA, TextAttributes } from "@opentui/core"
 import type { EndView, OverviewView } from "@srctrek/core"
 import { fit, wrap } from "../ui/text"
 import { COLOUR, useTones } from "../ui/theme"
 import { MoreLines, Valued, capped, wrapValues } from "../ui/values"
 import { SEPARATOR } from "../ui/separator"
 import { FLAGS, flagWords } from "./flags"
+import type { RouteStop } from "./route"
+import { CallTree } from "./route-tree"
+import type { Ends } from "./use-stepping"
 
 // "Outcome   …" with the text wrapped under itself, past the label, its values in their tone.
 function Labelled({ label, text, width }: { label: string; text: string; width: number }) {
@@ -94,15 +97,79 @@ function Flag({ flag, width }: { flag: EndView["flags"][number]; width: number }
   )
 }
 
-// After the last step: the outcome, then every flag along the way, most severe first.
-export function End({ view, width }: { view: EndView; width: number }) {
+// Where the trek started, under a heading, its values in their tone.
+function Trigger({ trigger, width }: { trigger: Ends["trigger"]; width: number }) {
+  const tones = useTones()
+  const { shown, more } = capped(
+    wrapValues(`${trigger.kind}${SEPARATOR}${trigger.input}`, Math.min(width, 90)),
+  )
+  return (
+    <>
+      <text fg={tones.dim}>TRIGGER</text>
+      {shown.map((line, i) => (
+        <text key={i} fg={COLOUR.text}>
+          <Valued line={line} />
+        </text>
+      ))}
+      <MoreLines more={more} indent={0} />
+    </>
+  )
+}
+
+// The trek's stops as the route map's call tree, none of them chosen, for the way it went.
+function Route({
+  route,
+  width,
+  tint,
+}: {
+  route: readonly RouteStop[]
+  width: number
+  tint: RGBA | undefined
+}) {
   const tones = useTones()
   return (
-    <box flexDirection="column">
+    <box flexDirection="column" style={{ flexGrow: 1, overflow: "hidden", marginTop: 1 }}>
+      <text fg={tones.dim}>THE ROUTE</text>
+      <CallTree
+        route={route}
+        shown={route.map((_, i) => i)}
+        chosen={-1}
+        where={{ here: -1, next: undefined, running: [] }}
+        folded={new Set()}
+        width={width}
+        height={route.length}
+        tint={tint}
+      />
+    </box>
+  )
+}
+
+/**
+ * After the last step: where the trek started and the outcome it predicts, every flag along the
+ * way, most severe first, then the route it took.
+ */
+export function End({
+  view,
+  route,
+  ends,
+  width,
+  tint,
+}: {
+  view: EndView
+  route: readonly RouteStop[]
+  ends: Ends
+  width: number
+  tint: RGBA | undefined
+}) {
+  const tones = useTones()
+  return (
+    <box flexDirection="column" style={{ flexGrow: 1 }}>
       <text>
         <span attributes={TextAttributes.BOLD}>End of trek</span>
         <span fg={tones.dim}>{`${SEPARATOR}${String(view.count)} stops`}</span>
       </text>
+      <text> </text>
+      <Trigger trigger={ends.trigger} width={width} />
       <text> </text>
       <Outcome text={view.outcome} width={width} />
       <text> </text>
@@ -116,6 +183,7 @@ export function End({ view, width }: { view: EndView; width: number }) {
           ))}
         </>
       )}
+      <Route route={route} width={width} tint={tint} />
     </box>
   )
 }

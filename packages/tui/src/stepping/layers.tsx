@@ -142,6 +142,7 @@ export function LayerView({
         narrationOpen={narrationOpen}
         onNarration={onNarration}
         viewAt={stepping.viewAt}
+        ends={stepping.ends}
       />
     )
   }

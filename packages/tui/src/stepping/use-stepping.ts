@@ -47,6 +47,9 @@ function nearOf(view: SessionView, route: readonly RouteStop[], hidden: Readonly
   return { at, next: stepPast(route, at, hidden, 1), previous: stepPast(route, at, hidden, -1) }
 }
 
+/** Where a trek starts and where it ends up: its trigger, and the outcome it predicts. */
+export type Ends = Readonly<{ trigger: SteppingSession["trek"]["trigger"]; outcome: string }>
+
 /** Stepping as it stands: opening, open with the view where the trek is, or why it couldn't. */
 export type Stepping =
   | Readonly<{ kind: "opening" }>
@@ -68,6 +71,8 @@ export type Stepping =
       changeAt: (view: StepView) => Promise<DiffLine[]>
       // a stop as it would be stepped to, the trek staying where it is
       viewAt: (id: string) => StepView | undefined
+      // where the trek starts, and the outcome it predicts
+      ends: Ends
     }>
   | Readonly<{ kind: "failed"; why: string }>
 
@@ -138,5 +143,6 @@ export function useStepping(root: string, name: string): Stepping {
       const at = sessionView(stepTo(open.session, id), open.context)
       return at.kind === "step" ? at : undefined
     },
+    ends: { trigger: open.session.trek.trigger, outcome: open.session.trek.outcome },
   }
 }

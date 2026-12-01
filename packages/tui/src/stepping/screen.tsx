@@ -1,6 +1,6 @@
 import type { RGBA } from "@opentui/core"
 import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/react"
-import type { SessionView, StepView } from "@srctrek/core"
+import type { EndView, SessionView, StepView } from "@srctrek/core"
 import { Footer, type KeyHint } from "../ui/footer"
 import { HELP_HINT, type KeyGroup, OrKeysHelp, useKeysHelp } from "../ui/keys-help"
 import { PADDING } from "../ui/layout"
@@ -15,7 +15,7 @@ import { asDetail, detailLines } from "./details"
 import { type DetailsActions, DetailsPanel, detailsRows } from "./details-panel"
 import { End, Overview } from "./ends"
 import { Side, sideWidth } from "./side"
-import { type Move, type Near, type Stepping, useStepping } from "./use-stepping"
+import { type Ends, type Move, type Near, type Stepping, useStepping } from "./use-stepping"
 import { type Layer, LayerView, layerKeys, layerWhere, lookAt, lookedOn, useLayer } from "./layers"
 import { type RouteStop, throughRepos } from "./route"
 import { type Look, calledOn, definitionsOf, nearestFirst } from "./peek"
@@ -72,6 +72,8 @@ type BodyProps = {
   narrationOpen: boolean
   // while the step's details are open, what they do; they slide up in the narration's place
   details: DetailsActions | undefined
+  // where the trek starts and ends, for its end
+  ends: Ends | undefined
 }
 
 function Body(props: BodyProps) {
@@ -81,10 +83,33 @@ function Body(props: BodyProps) {
   }
 
   if (view.kind === "end") {
-    return <End view={view} width={width} />
+    return <EndBody {...props} view={view} />
   }
 
   return overWhole ? over(width, height) : <StepBody {...props} view={view} />
+}
+
+// After the last stop: the end, with where n and p go beside it, as at a stop.
+function EndBody(props: BodyProps & { view: EndView }) {
+  const { view, route, near, width, ends, tint } = props
+  const side = width >= SIDE_FROM_WIDTH
+  const beside = sideWidth(width)
+  if (ends === undefined) {
+    return null
+  }
+
+  return (
+    <box flexDirection="row" style={{ flexGrow: 1 }}>
+      <End
+        view={view}
+        route={route}
+        ends={ends}
+        width={side ? width - beside - 2 : width}
+        tint={tint}
+      />
+      {side && <Side route={route} near={near} width={beside} />}
+    </box>
+  )
 }
 
 // Whether n steps past the call it would go into, folded in the route map.
@@ -502,6 +527,29 @@ function footerKeys(
   return view?.kind === "end" ? END_HINTS : stepHints(next, narrationOpen)
 }
 
+// While the step's details are open, what they do: go to a step and back to the code, open a
+// cited line beside the trek, or close.
+function detailsActions(
+  layer: Layer | undefined,
+  opened: Extract<Stepping, { kind: "open" }> | undefined,
+  open: (layer: Layer) => void,
+  close: () => void,
+  back: () => void,
+): DetailsActions | undefined {
+  if (layer?.kind !== "details" || opened === undefined) {
+    return undefined
+  }
+
+  return {
+    onGo: (id) => {
+      opened.go(id)
+      back()
+    },
+    onOpen: (look) => open(lookAt(look)),
+    onClose: close,
+  }
+}
+
 // Where the trek is in its route; nowhere until it's open.
 const nearOf = (opened: Extract<Stepping, { kind: "open" }> | undefined): Near =>
   opened?.near ?? { at: -1, next: undefined, previous: undefined }
@@ -642,18 +690,8 @@ export function SteppingScreen({ root, name, title, editor, onBack, tint }: Prop
               overWhole={layer?.kind === "route"}
               tint={tint}
               narrationOpen={narrationOpen}
-              details={
-                layer?.kind === "details" && opened !== undefined
-                  ? {
-                      onGo: (id) => {
-                        opened.go(id)
-                        back()
-                      },
-                      onOpen: (look) => open(lookAt(look)),
-                      onClose: close,
-                    }
-                  : undefined
-              }
+              ends={opened?.ends}
+              details={detailsActions(layer, opened, open, close, back)}
             />
           )}
         </OrKeysHelp>
