@@ -1,0 +1,145 @@
+import { type StepView, type TextPart, withoutMarkers } from "@srctrek/core"
+import { SEPARATOR } from "../ui/separator"
+import { fit } from "../ui/text"
+import { COLOUR, type Tone, useTones } from "../ui/theme"
+import { Valued, wrapValues } from "../ui/values"
+import { FLAGS, flagWords } from "./flags"
+
+// The narration's widest line, as prose reads, however wide the screen.
+const NARRATION_WIDTH = 100
+
+/** The sheet's rule, over the narration's lines. */
+export const SHEET_CHROME = 1
+
+/**
+ * A line of the narration: before its words, a flag's mark and severity or the room under them,
+ * in the flag's tone; its words and values, in its tone, the text colour when none.
+ */
+export type NarrationLine = Readonly<{
+  mark: Readonly<{ text: string; tone: Tone }> | undefined
+  parts: readonly TextPart[]
+  tone: Tone | undefined
+}>
+
+// What the narration tells of a step.
+type Narrated = Pick<StepView, "summary" | "flag">
+
+const BLANK: NarrationLine = { mark: undefined, parts: [], tone: undefined }
+const REST: NarrationLine = {
+  mark: undefined,
+  parts: [{ text: "… d: the rest", value: false }],
+  tone: "dim",
+}
+
+// "⚠ likely wrong  ", before the flag's note.
+const flagLead = (flag: NonNullable<Narrated["flag"]>) => `${flagWords(flag.severity)}  `
+
+// After a blank line, the flag's note behind its mark and severity, wrapped under the note's
+// first word.
+function noteLines(view: Narrated, width: number): NarrationLine[] {
+  const flag = view.flag ?? undefined
+  if (flag === undefined) {
+    return []
+  }
+
+  const { tone } = FLAGS[flag.severity]
+  const lead = flagLead(flag)
+  const note = wrapValues(flag.note, width - lead.length).map((parts, at) => ({
+    mark: { text: at === 0 ? lead : " ".repeat(lead.length), tone },
+    parts,
+    tone: undefined,
+  }))
+  return [BLANK, ...note]
+}
+
+/**
+ * The narration under a step's code, `width` wide, its values set apart: its summary, then its
+ * flag's note, in at most `rows` rows. Cut to fit, the summary goes first so the flag stays, and a
+ * line says where the rest is.
+ */
+export function narrationLines(view: Narrated, width: number, rows: number): NarrationLine[] {
+  const inside = Math.min(NARRATION_WIDTH, width)
+  const summary = wrapValues(view.summary, inside).map((parts) => ({
+    mark: undefined,
+    parts,
+    tone: undefined,
+  }))
+  const note = noteLines(view, inside)
+  if (summary.length + note.length <= rows) {
+    return [...summary, ...note]
+  }
+
+  const noteShown = note.slice(0, Math.max(0, rows - 1))
+  const summaryShown = summary.slice(0, Math.max(0, rows - 1 - noteShown.length))
+  return [...summaryShown, REST, ...noteShown]
+}
+
+/** The rows the sheet takes: its rule, and the narration's lines, or its one line slid down. */
+export const sheetRows = (lines: readonly NarrationLine[], open: boolean) =>
+  SHEET_CHROME + (open ? lines.length : 1)
+
+// The sheet's edge: a dashed rule, joined to the gutter's line down from the step's last line when
+// that's in view.
+const DASH = "╌"
+
+function Rule({ width, joined }: { width: number; joined: boolean }) {
+  const tones = useTones()
+  return (
+    <text fg={tones.accent}>{(joined ? "└" : DASH) + DASH.repeat(Math.max(0, width - 1))}</text>
+  )
+}
+
+// Slid down: the flag's severity, if there's one, and the start of the summary.
+function SlidDown({ view, width }: { view: StepView; width: number }) {
+  const tones = useTones()
+  const flag = view.flag ?? undefined
+  const lead = flag === undefined ? "" : flagWords(flag.severity)
+  const summary = (lead === "" ? "" : SEPARATOR) + withoutMarkers(view.summary)
+
+  return (
+    <text fg={tones.dim}>
+      {flag !== undefined && <span fg={tones[FLAGS[flag.severity].tone]}>{lead}</span>}
+      {fit(summary, width - lead.length)}
+    </text>
+  )
+}
+
+function NarrationText({ line }: { line: NarrationLine }) {
+  const tones = useTones()
+  return (
+    <text fg={line.tone === undefined ? COLOUR.text : tones[line.tone]}>
+      {line.mark !== undefined && <span fg={tones[line.mark.tone]}>{line.mark.text}</span>}
+      <Valued line={line.parts} />
+    </text>
+  )
+}
+
+/**
+ * The narration slid up under the code, across the screen: a rule pointing up at the stop, then
+ * the narration's lines; slid down, one line of it.
+ */
+export function NarrationSheet({
+  view,
+  lines,
+  open,
+  width,
+  joined,
+}: {
+  view: StepView
+  lines: readonly NarrationLine[]
+  open: boolean
+  width: number
+  // the gutter's line runs down from the step's last line to the rule
+  joined: boolean
+}) {
+  return (
+    <box flexDirection="column" style={{ flexShrink: 0 }}>
+      <Rule width={width} joined={joined} />
+      {open ? (
+        lines.map((line, i) => <NarrationText key={i} line={line} />)
+      ) : (
+        <SlidDown view={view} width={width} />
+      )}
+    </box>
+  )
+}

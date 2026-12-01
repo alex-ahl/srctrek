@@ -1,11 +1,24 @@
 import { expect, test } from "bun:test"
 import { atStop, movedPlace, windowOf } from "../../src/stepping/lines"
 
-// A step starting on line 40 of a file 100 lines long, 17 of which fit below its band.
-const { layout } = windowOf({ start_line: 40 }, 100, 20, 3)
+// A step from line 40 to 60 of a file 100 lines long, too tall to end over the narration in the
+// 17 lines that fit.
+const tall = { start_line: 40, end_line: 60 }
+const { layout } = windowOf(tall, 100, 17)
 
-test("shows the step near the top, a few lines above it", () => {
-  expect(windowOf({ start_line: 40 }, 100, 20, 3)).toMatchObject({ first: 37, last: 53 })
+test("ends a step just over the narration, two lines after it", () => {
+  expect(windowOf({ start_line: 40, end_line: 44 }, 100, 17)).toMatchObject({
+    first: 30,
+    last: 46,
+  })
+})
+
+test("shows a step too tall for that from a few lines above its first", () => {
+  expect(windowOf(tall, 100, 17)).toMatchObject({ first: 37, last: 53 })
+})
+
+test("starts at the file's first line, a step near it ending higher up", () => {
+  expect(windowOf({ start_line: 3, end_line: 5 }, 100, 17)).toMatchObject({ first: 1, last: 17 })
 })
 
 test("opens with the cursor on the stop's first line", () => {

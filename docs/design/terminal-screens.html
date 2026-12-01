@@ -246,6 +246,12 @@
         background: rgba(79, 193, 168, 0.13);
         box-shadow: inset 2px 0 0 var(--t-accent);
       }
+      .narr-sheet {
+        padding: 0 12px 8px;
+        display: grid;
+        gap: 2px;
+        overflow: hidden;
+      }
 
       /* route map */
       .lanes {
@@ -919,20 +925,19 @@
 
   <section>
     <h2>7. Stepping without an editor plugin</h2>
-    <p class="note">The step view drawn in the terminal, for editors without a plugin: the code with the step's lines, narration, values, and signs, the call stack beside it. <code>e</code> opens the step in the user's editor at its line.</p>
+    <p class="note">The step view drawn in the terminal, for editors without a plugin: the code with the step's lines, narration, values, and signs, the call stack beside it. The narration is slid up under the code, across the screen, over the footer: a dashed accent rule, then the summary, at most 100 columns, the example's values in their tone without their markers, and the flag's note behind its mark and severity in its tone. The step's lines carry a solid accent line down the gutter; as the stop opens, the code ends its step two lines over the rule, and the line runs on, dashed, into the rule; a step too tall for that opens at its first line. <code>space</code> slides the narration down to one line, the flag's severity and the start of the summary, and back up; it stays as it's left from stop to stop. Where it would leave fewer than five lines of code, the summary is cut first, the flag kept, and a line says <code>d</code> shows the rest. <code>e</code> opens the step in the user's editor at its line.</p>
     <figure><figcaption>S11, with the call stack on the right</figcaption>
       <div class="term screen">
         <div class="tb"><span><b>srctrek</b> <span class="dim">›</span> 11 / 19  ¦  api  ¦  src/handlers/refunds.ts:8</span><span>call  ¦  s8 › s11</span></div>
         <div class="split">
           <div class="pane">
-            <div class="ln">▶ createRefund validates amount, stores a refund, publishes it, and returns 202.</div>
-            <div class="ln r">⚠ likely wrong: accepts the web's 499 (kronor) as 499 öre.</div>
             <div class="ln step-hl"><span class="g">+</span>  8  <span class="b">export const</span> createRefund = <span class="b">async</span> ({ body }) =&gt; {</div>
             <div class="ln step-hl">   9    <span class="b">const</span> { order_id, amount } = body   <span class="dim it">≈ amount = 499</span></div>
             <div class="ln step-hl"><span class="y">~</span> 12    <span class="b">if</span> (amount &gt; order.total_minor) {   <span class="dim it">≈ passes</span></div>
             <div class="ln step-hl"><span class="g">+</span> 18    publish("refund.requested", { amount })</div>
             <div class="ln step-hl"><span class="g">+</span> 19    <span class="b">return</span> { status: 202 }</div>
-            <div class="ln dim">2 context steps  ¦  t details</div>
+            <div class="ln"><span class="a">╎</span></div>
+            <div class="ln"><span class="a">╎</span></div>
           </div>
           <div class="pane">
             <div class="ln dim">CALL STACK</div>
@@ -945,7 +950,13 @@
             <div class="ln">click listener</div>
           </div>
         </div>
-        <div class="foot"><span class="k">n</span>: next  <span class="dim">¦</span>  <span class="k">p</span>: prev  <span class="dim">¦</span>  <span class="k">i</span>: into  <span class="dim">¦</span>  <span class="k">o</span>: out  <span class="dim">¦</span>  <span class="k">O</span>: over  <span class="dim">¦</span>  <span class="k">t</span>: details  <span class="dim">¦</span>  <span class="k">e</span>: open in $EDITOR  <span class="dim">¦</span>  <span class="k">r</span>: route  <span class="dim">¦</span>  <span class="k">q</span>: back</div>
+        <div class="narr-sheet">
+          <div class="ln a">└╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌</div>
+          <div class="ln">createRefund validates the amount of <span class="v">499</span>, stores a refund, publishes it, and returns <span class="v">202</span>.</div>
+          <div class="ln"> </div>
+          <div class="ln"><span class="r">⚠ likely wrong</span>  Accepts the web's <span class="v">499</span> (kronor) as 499 öre, so the refund is a hundredth of what the customer asked for.</div>
+        </div>
+        <div class="foot"><span class="k">n</span>: next  <span class="dim">¦</span>  <span class="k">p</span>: prev  <span class="dim">¦</span>  <span class="k">space</span>: hide  <span class="dim">¦</span>  <span class="k">i</span>: into  <span class="dim">¦</span>  <span class="k">o</span>: out  <span class="dim">¦</span>  <span class="k">O</span>: over  <span class="dim">¦</span>  <span class="k">t</span>: details  <span class="dim">¦</span>  <span class="k">e</span>: open in $EDITOR  <span class="dim">¦</span>  <span class="k">r</span>: route  <span class="dim">¦</span>  <span class="k">q</span>: back</div>
       </div>
     </figure>
   </section>
@@ -962,7 +973,7 @@
         <tr><td>Settings</td><td><code>j</code>/<code>k</code> choose · <code>enter</code> change · <code>y</code> copy the request for your agent · <code>esc</code> back</td></tr>
         <tr><td>Build view</td><td><code>tab</code> the log · <code>←</code>/<code>→</code> older, newer builds · <code>x</code> stop · <code>b</code> build again · <code>esc</code> back</td></tr>
         <tr><td>Route map</td><td><code>j</code>/<code>k</code> move · <code>enter</code> open the step in the editor · <code>s</code> step from here · <code>c</code> changed steps only · <code>f</code> flagged steps only · <code>esc</code> back</td></tr>
-        <tr><td>Stepping</td><td><code>n</code>/<code>p</code> next, previous · <code>i</code> into · <code>o</code> out · <code>O</code> over · <code>t</code> details · <code>e</code> open in <code>$EDITOR</code> · <code>r</code> route map · <code>q</code> back</td></tr>
+        <tr><td>Stepping</td><td><code>n</code>/<code>p</code> next, previous · <code>i</code> into · <code>o</code> out · <code>O</code> over · <code>space</code> the narration down and up · <code>t</code> details · <code>e</code> open in <code>$EDITOR</code> · <code>r</code> route map · <code>q</code> back</td></tr>
       </tbody>
     </table></div>
   </section>

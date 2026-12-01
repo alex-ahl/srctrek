@@ -1,15 +1,11 @@
-import { RGBA, TextAttributes } from "@opentui/core"
+import { BorderChars, RGBA, TextAttributes } from "@opentui/core"
 import type { StepView } from "@srctrek/core"
 import { useEffect, useState } from "react"
-import { fit, wrap } from "../ui/text"
+import { fit } from "../ui/text"
 import { COLOUR, useTones } from "../ui/theme"
-import { type CodeLine, type Layout, type Place, codeLines, windowOf } from "./lines"
+import { type CodeLine, GUTTER, type Layout, type Place, codeLines } from "./lines"
 import { type Span, fittedSpans, useHighlighted } from "./highlight"
-import { FLAGS } from "./flags"
 import { SEPARATOR } from "../ui/separator"
-
-// The line number and sign before each line's code.
-export const GUTTER = 7
 // The code's own room on a line, before predicted values beside it get any.
 const MIN_CODE = 40
 // A predicted value is cut here, as an editor cuts an inlay hint; details show it whole.
@@ -18,7 +14,7 @@ const MAX_VALUES = 40
 const GAP = "  "
 
 /** A file's text, read again whenever the path changes; empty until read, or when it can't be. */
-function useFileText(path: string): string {
+export function useFileText(path: string): string {
   const [text, setText] = useState("")
   useEffect(() => {
     let current = true
@@ -34,35 +30,6 @@ function useFileText(path: string): string {
   }, [path])
 
   return text
-}
-
-// The narration's lines over the step: its summary, then its flag's note in full.
-function bandLines(
-  view: StepView,
-  width: number,
-): { text: string; tone?: "warn" | "bad" | "dim" }[] {
-  const summary = wrap(view.summary, width).map((text) => ({ text }))
-  const flag = view.flag ?? undefined
-  if (flag === undefined) {
-    return summary
-  }
-
-  const { mark, tone } = FLAGS[flag.severity]
-  return [...summary, ...wrap(`${mark} ${flag.note}`, width).map((text) => ({ text, tone }))]
-}
-
-function Band({ view, width }: { view: StepView; width: number }) {
-  const tones = useTones()
-  return (
-    <>
-      {bandLines(view, width - GUTTER).map((line, i) => (
-        <text key={i} fg={line.tone === undefined ? COLOUR.text : tones[line.tone]}>
-          <span fg={tones.accent}>{"   ▌   "}</span>
-          {line.text}
-        </text>
-      ))}
-    </>
-  )
 }
 
 // A line's code, in its language's colours once worked out, else plain.
@@ -111,13 +78,38 @@ function backgroundOf(line: CodeLine, here: boolean, tint: RGBA | undefined, acc
   return line.inStep ? { backgroundColor: tint } : {}
 }
 
-// Before a line's code: the cursor's mark, the line's number, and its sign.
-function Gutter({ line, here }: { line: CodeLine; here: boolean }) {
+// The gutter's first column: a solid line beside the step's lines, a dashed one on down to the
+// narration's rule, else the cursor's mark. On the step, the cursor shows by its own tint where
+// the terminal's colours are known, so the line runs unbroken.
+function markOf(line: CodeLine, here: boolean, toRule: boolean, tinted: boolean): string {
+  if (here && !(line.inStep && tinted)) {
+    return "›"
+  }
+
+  if (line.inStep) {
+    return "┃"
+  }
+
+  return toRule ? RUN : " "
+}
+
+// Before a line's code: its mark, the line's number, and its sign.
+function Gutter({
+  line,
+  here,
+  toRule,
+  tinted,
+}: {
+  line: CodeLine
+  here: boolean
+  toRule: boolean
+  tinted: boolean
+}) {
   const tones = useTones()
   const signTone = line.sign === "+" ? tones.good : tones.warn
   return (
     <>
-      <span fg={tones.accent}>{here ? "›" : " "}</span>
+      <span fg={tones.accent}>{markOf(line, here, toRule, tinted)}</span>
       <span fg={here ? COLOUR.text : tones.dim}>{String(line.number).padStart(3)}</span>
       <span fg={line.sign === "" ? tones.dim : signTone}>{` ${line.sign.padEnd(2)}`}</span>
     </>
@@ -156,12 +148,15 @@ function Line({
   line,
   spans,
   here,
+  toRule,
   width,
   tint,
 }: {
   line: CodeLine
   spans: readonly Span[] | undefined
   here: boolean
+  // under the step's last line, on the way down to the narration's rule
+  toRule: boolean
   width: number
   tint: RGBA | undefined
 }) {
@@ -186,7 +181,7 @@ function Line({
       }}
     >
       <text fg={COLOUR.text}>
-        <Gutter line={line} here={here} />
+        <Gutter line={line} here={here} toRule={toRule} tinted={tint !== undefined} />
         <CodeText runs={runs} />
         {line.leadsNext ? (
           <span fg={tones.accent} attributes={TextAttributes.BOLD}>
@@ -217,19 +212,27 @@ function AwayNote({ view, first, last }: { view: StepView; first: number; last: 
   return <text fg={tones.dim}>{`       ${arrow} the stop is ${away}${SEPARATOR}. back to it`}</text>
 }
 
-// The step's file around it, the narration's band over its first line, the cursor marked.
+/** Which of a file's lines show: the first and last, and how the file lays out for the cursor. */
+export type Shown = Readonly<{ first: number; last: number; layout: Layout }>
+
+// The step's file around it, the cursor marked, a line down the gutter from the step's last line
+// to the narration's rule under the code.
 export function Code({
   view,
+  text,
+  shown,
+  joined,
   width,
-  height,
   place,
   onLayout,
   nextFolded,
   tint,
 }: {
   view: StepView
+  text: string
+  shown: Shown
+  joined: boolean
   width: number
-  height: number
   // the cursor and the view's first line; none at the stop as it opens
   place: Place | undefined
   // told how the file lays out, to move the cursor within it
@@ -238,11 +241,8 @@ export function Code({
   nextFolded: boolean
   tint: RGBA | undefined
 }) {
-  const text = useFileText(view.path)
   const highlighted = useHighlighted(text, view.path)
-  const band = bandLines(view, width - GUTTER).length
-  const lineCount = text.split("\n").length
-  const { first, last, layout } = windowOf(view, lineCount, height - 1, band, place?.top)
+  const { first, last, layout } = shown
   const lines = codeLines(view, text, first, last).map((line) =>
     nextFolded ? { ...line, leadsNext: false } : line,
   )
@@ -258,18 +258,36 @@ export function Code({
     <box flexDirection="column" style={{ flexGrow: 1 }}>
       {view.start_line < first && <AwayNote view={view} first={first} last={last} />}
       {lines.map((line) => (
-        <box key={line.number} flexDirection="column" style={{ flexShrink: 0 }}>
-          {line.number === view.start_line && <Band view={view} width={width} />}
-          <Line
-            line={line}
-            spans={highlighted?.[line.number - 1]}
-            here={line.number === cursor}
-            width={width}
-            tint={tint}
-          />
-        </box>
+        <Line
+          key={line.number}
+          line={line}
+          spans={highlighted?.[line.number - 1]}
+          here={line.number === cursor}
+          toRule={joined && line.number > view.end_line}
+          width={width}
+          tint={tint}
+        />
       ))}
+      {joined && <RunOn />}
       {view.start_line > last && <AwayNote view={view} first={first} last={last} />}
     </box>
+  )
+}
+
+// The gutter's dashed line from the step down to the narration's rule.
+const RUN = "╎"
+const RUN_BORDER = { ...BorderChars.single, vertical: RUN }
+
+// The gutter's line on down to the narration's rule, through whatever rows the side holds open
+// under a short file.
+function RunOn() {
+  const tones = useTones()
+  return (
+    <box
+      style={{ flexGrow: 1 }}
+      border={["left"]}
+      borderColor={tones.accent}
+      customBorderChars={RUN_BORDER}
+    />
   )
 }

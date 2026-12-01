@@ -49,7 +49,7 @@ test("p from the first stop shows the overview", async () => {
   expect(frame).toContain("n: the first stop  ¦  r: route  ¦  ?: keys")
 })
 
-test("the first stop shows its file, the narration over it, and where n and p go", async () => {
+test("the first stop shows its file, the narration under it, and where n and p go", async () => {
   const root = await repoWithTrek()
   const frame = await frameAfter(
     stepping(root),
@@ -59,12 +59,28 @@ test("the first stop shows its file, the narration over it, and where n and p go
   )
 
   expect(frame).toContain("1 / 3")
-  expect(frame).toMatch(/▌ +main calls pay/)
+  expect(frame).toMatch(/└╌+ *\n +main calls pay/)
   expect(frame).toContain("NEXT  n")
   expect(frame).toMatch(/into pay /)
   expect(frame).toMatch(/PREVIOUS  p\s+.*\n.*the overview/)
   expect(frame).toMatch(/1 ▶ +const total = pay\(\) +→ \[n\] /)
-  expect(frame).toContain("n: into pay  ¦  p: back  ¦  r: route")
+  expect(frame).toContain("n: into pay  ¦  p: back  ¦  space: hide  ¦  r: route")
+})
+
+test("space slides the narration down to one line, the start of its summary", async () => {
+  const root = await repoWithTrek()
+  const frame = await frameAfter(
+    stepping(root),
+    async (input, screen) => {
+      await screen.shows("const total = pay()")
+      input.pressKey(" ")
+      await screen.shows("space: narration")
+    },
+    120,
+    30,
+  )
+
+  expect(frame).toMatch(/╌+ *\n +main calls pay *\n─/)
 })
 
 test("into, then out, follow the call and come back", async () => {
@@ -148,7 +164,7 @@ test("enter in details goes to the step chosen, closing them", async () => {
     34,
   )
 
-  expect(frame).toMatch(/▌ +returns a fixed amount/)
+  expect(frame).toMatch(/╌+ *\n +returns a fixed amount/)
   expect(frame).not.toContain("REACHED FROM")
 })
 

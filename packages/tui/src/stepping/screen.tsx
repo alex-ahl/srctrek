@@ -7,8 +7,9 @@ import { PADDING } from "../ui/layout"
 import { fit } from "../ui/text"
 import { useTones } from "../ui/theme"
 import { TitleBar } from "../ui/title-bar"
-import { Code } from "./code"
-import { type Layout, type Place, atStop, movedPlace } from "./lines"
+import { Code, useFileText } from "./code"
+import { type Layout, type Place, atStop, movedPlace, windowOf } from "./lines"
+import { NarrationSheet, SHEET_CHROME, narrationLines, sheetRows } from "./narration"
 import { End, Overview } from "./ends"
 import { SIDE_WIDTH, Side } from "./side"
 import { type Move, type Near, type Stepping, useStepping } from "./use-stepping"
@@ -37,6 +38,8 @@ type Props = {
 const SIDE_FROM_WIDTH = 100
 // The title bar and the footer, each a line with its rule.
 const CHROME_LINES = 4
+// The code lines the narration leaves in view, so the stop and a little around it show.
+const CODE_KEPT = 5
 
 // The call stack on one line, newest first, where there's no room for it beside the code.
 function StackLine({ view, width }: { view: StepView; width: number }) {
@@ -59,6 +62,8 @@ type BodyProps = {
   over: (width: number, height: number) => ReactNode
   overWhole: boolean
   tint: RGBA | undefined
+  // the narration slid up under the code, else down to its heading
+  narrationOpen: boolean
 }
 
 function Body(props: BodyProps) {
@@ -78,14 +83,22 @@ function Body(props: BodyProps) {
 const nextFolded = (view: StepView, route: readonly RouteStop[], near: Near) =>
   route[near.next ?? -1]?.id !== (view.moves.next?.id ?? undefined)
 
-// A stop: its code, with where n and p go beside it, or the call stack over it when narrow.
+// A stop: its code, with where n and p go beside it, or the call stack over it when narrow; under
+// them, the narration, slid up, the code ending its step just over it as the stop opens.
 function StepBody(props: BodyProps & { view: StepView }) {
-  const { view, route, near, width, height, place, onLayout, over, tint } = props
+  const { view, route, near, width, height, place, onLayout, over, tint, narrationOpen } = props
   const side = width >= SIDE_FROM_WIDTH
   const code = side ? width - SIDE_WIDTH : width
   // no room beside the code: the call stack on a line over it
   const room = side ? height : height - 1
   const drawn = over(code, room)
+  const text = useFileText(view.path)
+  // the code's last row is kept for the note saying where the stop is
+  const narration = narrationLines(view, width, room - 1 - CODE_KEPT - SHEET_CHROME)
+  const sheet = drawn === undefined ? sheetRows(narration, narrationOpen) : 0
+  const shown = windowOf(view, text.split("\n").length, room - sheet - 1, place?.top)
+  const joined = view.end_line >= shown.first && view.end_line <= shown.last
+
   return (
     <box flexDirection="column" style={{ flexGrow: 1 }}>
       {!side && <StackLine view={view} width={width} />}
@@ -93,8 +106,10 @@ function StepBody(props: BodyProps & { view: StepView }) {
         {drawn ?? (
           <Code
             view={view}
+            text={text}
+            shown={shown}
+            joined={joined}
             width={code}
-            height={room}
             place={place}
             onLayout={onLayout}
             nextFolded={nextFolded(view, route, near)}
@@ -103,6 +118,15 @@ function StepBody(props: BodyProps & { view: StepView }) {
         )}
         {side && <Side route={route} near={near} />}
       </box>
+      {drawn === undefined && (
+        <NarrationSheet
+          view={view}
+          lines={narration}
+          open={narrationOpen}
+          width={width}
+          joined={joined}
+        />
+      )}
     </box>
   )
 }
@@ -188,11 +212,13 @@ function useCursor(height: number) {
   }
 }
 
-// The footer at a stop: where n goes, back, the route, and details; ? lists the rest.
-function stepHints(next: string): readonly KeyHint[] {
+// The footer at a stop: where n goes, back, the narration, the route, and details; ? lists the
+// rest.
+function stepHints(next: string, narrationOpen: boolean): readonly KeyHint[] {
   return [
     { key: "n", does: next },
     { key: "p", does: "back" },
+    { key: "space", does: narrationOpen ? "hide" : "narration" },
     { key: "r", does: "route" },
     { key: "d", does: "details" },
     HELP_HINT,
@@ -216,6 +242,7 @@ const STEP_GROUPS: readonly KeyGroup[] = [
     title: "look",
     keys: [
       { key: "enter", does: "the step a call leads to, or where it's defined" },
+      { key: "space", does: "the narration down to its heading, and back up" },
       { key: "d", does: "the stop's details" },
       { key: "D", does: "the change to the stop's file" },
       { key: "r", does: "the route map" },
@@ -396,12 +423,13 @@ function footerKeys(
   layer: Layer | undefined,
   view: SessionView | undefined,
   next: string,
+  narrationOpen: boolean,
 ): readonly KeyHint[] {
   if (layer !== undefined) {
     return layerKeys(layer)
   }
 
-  return view?.kind === "overview" ? OVERVIEW_HINTS : stepHints(next)
+  return view?.kind === "overview" ? OVERVIEW_HINTS : stepHints(next, narrationOpen)
 }
 
 // Where the trek is in its route; nowhere until it's open.
@@ -482,9 +510,12 @@ export function SteppingScreen({ root, name, title, editor, onBack, tint }: Prop
   const { view, move, back, edit, cursor } = useActions(stepping, place, toStop, close, editor)
 
   const [note, setNote] = useState("")
+  // slid down, it stays down from stop to stop
+  const [narrationOpen, setNarrationOpen] = useState(true)
   const help = useKeysHelp()
   const keys = new Map([
     ...stepKeys({ stepping, view, cursor, open, onBack, move, edit, say: setNote }),
+    ["space", () => setNarrationOpen((was) => !was)],
     ["?", help.show],
   ])
   useKeyboard(
@@ -536,11 +567,12 @@ export function SteppingScreen({ root, name, title, editor, onBack, tint }: Prop
               over={over}
               overWhole={layer?.kind === "route"}
               tint={tint}
+              narrationOpen={narrationOpen}
             />
           )}
         </OrKeysHelp>
       </Main>
-      <Footer keys={help.footer(footerKeys(layer, view, nextWords(opened)))} />
+      <Footer keys={help.footer(footerKeys(layer, view, nextWords(opened), narrationOpen))} />
     </box>
   )
 }
