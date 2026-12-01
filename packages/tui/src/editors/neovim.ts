@@ -1,18 +1,5 @@
 import type { CliRenderer } from "@opentui/core"
-import { existsSync } from "node:fs"
-import { dirname, join } from "node:path"
-
-// The checkout's plugin: beside this source when run with bun, beside dist/ when compiled (a
-// compiled binary's import.meta.dir is inside the binary). An installed binary relies on the
-// plugin being installed.
-const PLUGIN_IN_CHECKOUT = [
-  join(import.meta.dir, "../../../editors/nvim"),
-  join(dirname(process.execPath), "../editors/nvim"),
-]
-
-function checkoutPluginDir(): string | null {
-  return PLUGIN_IN_CHECKOUT.find((dir) => existsSync(dir)) ?? null
-}
+import { writtenPlugin } from "./neovim-plugin"
 
 /**
  * This trek's own `trek serve`, so the plugin talks to the same version: the binary itself
@@ -27,12 +14,10 @@ function serveCommand(): string[] {
 // A JSON string is a Lua string literal too, for anything without control characters.
 const luaList = (items: string[]) => `{ ${items.map((item) => JSON.stringify(item)).join(", ")} }`
 
-export function neovimArgs(trekName: string, pluginDir: string | null, serve: string[]): string[] {
+export function neovimArgs(trekName: string, pluginDir: string, serve: string[]): string[] {
   // -c runs after the user's config, so a plugin manager that resets the runtimepath at
-  // startup can't drop the checkout's plugin directory, and the user's settings are kept.
-  const loadPlugin = pluginDir
-    ? ["-c", `set rtp^=${pluginDir}`, "-c", "runtime! plugin/srctrek.lua"]
-    : []
+  // startup can't drop trek's plugin directory, and the user's settings are kept.
+  const loadPlugin = ["-c", `set rtp^=${pluginDir}`, "-c", "runtime! plugin/srctrek.lua"]
   const useServe = `lua vim.g.srctrek = vim.tbl_deep_extend("force", vim.g.srctrek or {}, { cmd = ${luaList(serve)} })`
 
   return ["nvim", ...loadPlugin, "-c", useServe, "-c", `Trek ${trekName}`]
@@ -40,7 +25,7 @@ export function neovimArgs(trekName: string, pluginDir: string | null, serve: st
 
 /** Hands the terminal to Neovim for the trek, and takes it back when Neovim exits. */
 export async function openInNeovim(renderer: CliRenderer, trekName: string): Promise<void> {
-  const pluginDir = checkoutPluginDir()
+  const pluginDir = await writtenPlugin()
   await renderer.suspend()
 
   const nvim = Bun.spawn(neovimArgs(trekName, pluginDir, serveCommand()), {

@@ -25,7 +25,8 @@ local repos / PR URLs ──► core (trek process) ◄──► mcp ◄──�
   `vim.g.srctrek`, where any can be changed or turned off. No integrations with other
   plugins: users wire which-key, explorers, and the like to the commands, functions, and
   the step event themselves. It starts `trek serve` and draws the views it answers with
-  (`docs/PROTOCOL.md`), holding no stepping logic of its own.
+  (`docs/PROTOCOL.md`), holding no stepping logic of its own. The `trek` binary carries the
+  plugin, and writes it to its cache to start Neovim with.
 - **`editors/vscode/`** — the VS Code extension, for VS Code and its forks, on the same protocol:
   it starts `trek serve` in the workspace folder and draws the views it answers with. It imports
   only core's types, so its bundle holds none of core's code.

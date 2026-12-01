@@ -54,6 +54,8 @@ After version 1, in no fixed order. Version 1's scope is in `DECISIONS.md`.
 - Web GUI served by the same binary (`trek --gui`).
 - **srctrek.nvim:** the Neovim plugin copied on each release to a repo of its own, installable by
   URL from plugin managers; its source stays in `editors/nvim/`.
+- **The Neovim plugin out of the binary:** `trek` starts Neovim with the installed plugin, and
+  no longer carries a copy of its own.
 - Several clients on one stepping session (the TUI's route map following the editor),
   through a local socket.
 
