@@ -152,7 +152,7 @@ export function RouteMap(props: Props) {
           lines={narration}
           open={props.narrationOpen}
           width={width}
-          joined={view === "calls"}
+          joined
         />
       )}
     </box>

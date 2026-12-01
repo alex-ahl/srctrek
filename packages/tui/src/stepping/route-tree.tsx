@@ -161,8 +161,8 @@ export function windowOf(count: number, chosen: number, height: number) {
   return { first, last: first + height }
 }
 
-// The line before a row: solid on the chosen one, dashed on those under it, on to the narration.
-function edgeOf(row: number, chosen: number): string {
+/** The line before a row: solid on the chosen one, dashed on those under it, on to the narration. */
+export function edgeOf(row: number, chosen: number): string {
   if (row === chosen) {
     return "┃"
   }

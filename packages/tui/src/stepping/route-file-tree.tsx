@@ -4,7 +4,8 @@ import { COLOUR, useTones } from "../ui/theme"
 import { FLAGS } from "./flags"
 import type { RouteStop } from "./route"
 import type { TrekFile } from "./route-files"
-import { type Where, windowOf } from "./route-tree"
+import { RunOn } from "./narration"
+import { type Where, edgeOf, windowOf } from "./route-tree"
 
 /** A line of the file tree: a repo, a folder, or a file. */
 type FileLine =
@@ -67,6 +68,7 @@ function FileRow({
   file,
   where,
   chosen,
+  edge,
   width,
   tint,
 }: {
@@ -74,6 +76,8 @@ function FileRow({
   file: TrekFile
   where: Where
   chosen: boolean
+  // before the row, the chosen one's line down to the narration
+  edge: string
   width: number
   tint: RGBA | undefined
 }) {
@@ -84,13 +88,14 @@ function FileRow({
   const stops = file.stops.map((index) => route[index])
   const flag = stops.find((stop) => stop?.flag !== undefined)?.flag
   const changed = stops.some((stop) => stop?.changed === true)
-  const room = width - 2 - 6 - file.stops.length * 3 - 4
+  const room = width - edge.length - 2 - 6 - file.stops.length * 3 - 4
 
   return (
     <box
       style={{ flexShrink: 0, ...(chosen && tint !== undefined ? { backgroundColor: tint } : {}) }}
     >
       <text fg={COLOUR.text}>
+        <span fg={tones.accent}>{edge}</span>
         <span fg={tones.accent} attributes={TextAttributes.BOLD}>
           {mark}
         </span>
@@ -110,7 +115,8 @@ function FileRow({
 
 /**
  * The trek's files as a tree: each repo, its folders each on one line, each file with its stops;
- * ▶ on the file the trek is in, n on the one it goes to next.
+ * ▶ on the file the trek is in, n on the one it goes to next; a line from the chosen stop's file
+ * down to the narration under the route.
  */
 export function FileTree({
   route,
@@ -133,9 +139,10 @@ export function FileTree({
   const lines = linesOf(files)
   const at = lines.findIndex((line) => line.kind === "file" && line.file.stops.includes(chosen))
   const { first, last } = windowOf(lines.length, Math.max(0, at), height)
+  const chosenRow = at - first
 
   return (
-    <box flexDirection="column" style={{ width, flexShrink: 0 }}>
+    <box flexDirection="column" style={{ width, flexShrink: 0, flexGrow: 1 }}>
       {lines.slice(first, last).map((line, i) =>
         line.kind === "file" ? (
           <FileRow
@@ -144,19 +151,23 @@ export function FileTree({
             file={line.file}
             where={where}
             chosen={first + i === at}
+            edge={edgeOf(i, chosenRow)}
             width={width}
             tint={tint}
           />
         ) : (
-          <text
-            key={first + i}
-            fg={line.kind === "repo" ? COLOUR.text : tones.dim}
-            {...(line.kind === "repo" ? { attributes: TextAttributes.BOLD } : {})}
-          >
-            {fit(`${line.kind === "repo" ? "  " : "    "}${line.text}`, width)}
+          <text key={first + i}>
+            <span fg={tones.accent}>{edgeOf(i, chosenRow)}</span>
+            <span
+              fg={line.kind === "repo" ? COLOUR.text : tones.dim}
+              {...(line.kind === "repo" ? { attributes: TextAttributes.BOLD } : {})}
+            >
+              {fit(`${line.kind === "repo" ? "  " : "    "}${line.text}`, width - 1)}
+            </span>
           </text>
         ),
       )}
+      {at >= 0 && <RunOn />}
     </box>
   )
 }
