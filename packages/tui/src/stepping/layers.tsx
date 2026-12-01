@@ -4,15 +4,14 @@ import { type ReactNode, useState } from "react"
 import type { KeyHint } from "../ui/footer"
 import { ChangeAside, FileAside } from "./aside"
 import type { DiffLine } from "./change"
-import { DetailsPanel } from "./details-panel"
 import type { Look } from "./peek"
 import { RouteMap } from "./route-map"
 import type { Stepping } from "./use-stepping"
 import { SEPARATOR } from "../ui/separator"
 
 /**
- * What's open over the code: details, the route map, a look beside the trek, one of `looks` when
- * a name is found in several places, or the change.
+ * What's open over the code: the route map, a look beside the trek, one of `looks` when a name is
+ * found in several places, or the change; or under it, the step's details.
  */
 export type Layer =
   | Readonly<{ kind: "details" }>
@@ -103,7 +102,6 @@ type Drawn = Readonly<{
   tint: RGBA | undefined
   // after going to a step: the cursor back on the stop, the layer closed
   onWent: () => void
-  open: (layer: Layer) => void
   close: () => void
   // the narration slid up under the route, and the key that slides it
   narrationOpen: boolean
@@ -119,7 +117,6 @@ export function LayerView({
   height,
   tint,
   onWent,
-  open,
   close,
   narrationOpen,
   onNarration,
@@ -127,20 +124,6 @@ export function LayerView({
   const go = (id: string) => {
     stepping.go(id)
     onWent()
-  }
-
-  if (layer.kind === "details") {
-    return (
-      <DetailsPanel
-        view={view}
-        width={width}
-        height={height}
-        onGo={go}
-        onOpen={(look) => open(lookAt(look))}
-        onClose={close}
-        tint={tint}
-      />
-    )
   }
 
   if (layer.kind === "route") {

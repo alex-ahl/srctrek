@@ -1,12 +1,10 @@
 import { type RGBA, TextAttributes } from "@opentui/core"
 import { useKeyboard } from "@opentui/react"
-import type { StepView } from "@srctrek/core"
 import { useState } from "react"
 import { Separated } from "../ui/separated"
 import { fit } from "../ui/text"
 import { COLOUR, useTones } from "../ui/theme"
-import { codeIn, useCitedFiles } from "./cited"
-import { type DetailLine, detailLines } from "./details"
+import type { DetailLine, DetailPart } from "./details"
 import type { Look } from "./peek"
 
 // The lines in view: from the top, moving down so the chosen line stays a few from the bottom,
@@ -17,8 +15,24 @@ function windowAt(count: number, chosen: number, height: number, beyond: number)
   return { first, last: first + height, latest }
 }
 
+/** The handlers the details need from the screen: go to a step, open a cited line, close. */
+export type DetailsActions = Readonly<{
+  // goes to a step, by id, moving the trek there
+  onGo: (id: string) => void
+  // opens a cited line beside the trek
+  onOpen: (look: Look) => void
+  onClose: () => void
+}>
+
+// The most of the body the details take, so the stop's code keeps some room over them.
+const DETAILS_SHARE = 0.6
+
+/** The rows the grown narration's lines take under the code, up to their share of it. */
+export const detailsRows = (lines: readonly DetailLine[], room: number) =>
+  Math.max(1, Math.min(lines.length, Math.floor(room * DETAILS_SHARE)))
+
 type Props = {
-  view: StepView
+  lines: readonly DetailLine[]
   width: number
   height: number
   // goes to a step, by id, moving the trek there
@@ -30,12 +44,11 @@ type Props = {
 }
 
 /**
- * A step's details over its code: ↑/↓ choose among the lines that lead somewhere, and read on
- * past the last; enter goes to the step chosen, d or esc closes.
+ * A step's narration grown by its details, under the sheet's rule: ↑/↓ choose among the lines that
+ * lead somewhere, and read on past the last; enter goes to the step chosen, d or esc closes.
  */
-export function DetailsPanel({ view, width, height, onGo, onOpen, onClose, tint }: Props) {
+export function DetailsPanel({ lines, width, height, onGo, onOpen, onClose, tint }: Props) {
   const tones = useTones()
-  const lines = detailLines(view, width - 2, codeIn(useCitedFiles(view)))
   const leads = lines.flatMap((line, at) =>
     line.goes === undefined && line.opens === undefined ? [] : [at],
   )
@@ -74,13 +87,24 @@ export function DetailsPanel({ view, width, height, onGo, onOpen, onClose, tint 
   })
 
   return (
-    <box flexDirection="column" style={{ flexGrow: 1 }}>
+    <box flexDirection="column" style={{ flexShrink: 0, height }}>
       {lines.slice(first, last).map((line, i) => (
         <Detail key={first + i} line={line} chosen={first + i === at} width={width} tint={tint} />
       ))}
       {lines.length === 0 && <text fg={tones.dim}>no details</text>}
     </box>
   )
+}
+
+// A line's runs kept to `width`, the run that reaches the edge cut with …, any after it left out.
+function cutTo(parts: readonly DetailPart[], width: number): DetailPart[] {
+  return parts.reduce<{ kept: DetailPart[]; left: number }>(
+    ({ kept, left }, part) => {
+      const text = fit(part.text, Math.max(0, left))
+      return { kept: [...kept, { ...part, text }], left: left - text.length }
+    },
+    { kept: [], left: width },
+  ).kept
 }
 
 function Detail({
@@ -95,16 +119,21 @@ function Detail({
   tint: RGBA | undefined
 }) {
   const tones = useTones()
-  const text = fit(`${chosen ? "› " : "  "}${line.text}`, width)
   return (
     <box
       style={{ flexShrink: 0, ...(chosen && tint !== undefined ? { backgroundColor: tint } : {}) }}
     >
-      <text
-        fg={line.tone === undefined ? COLOUR.text : tones[line.tone]}
-        {...(line.bold === true ? { attributes: TextAttributes.BOLD } : {})}
-      >
-        <Separated text={text} />
+      <text fg={COLOUR.text}>
+        <span fg={tones.accent}>{chosen ? "› " : "  "}</span>
+        {cutTo(line.parts, width - 2).map((part, i) => (
+          <span
+            key={i}
+            fg={part.tone === undefined ? COLOUR.text : tones[part.tone]}
+            {...(part.bold === true ? { attributes: TextAttributes.BOLD } : {})}
+          >
+            <Separated text={part.text} />
+          </span>
+        ))}
       </text>
     </box>
   )

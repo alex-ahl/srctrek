@@ -9,12 +9,15 @@ import { useTones } from "../ui/theme"
 import { TitleBar } from "../ui/title-bar"
 import { Code, useFileText } from "./code"
 import { type Layout, type Place, atStop, movedPlace, windowOf } from "./lines"
-import { NarrationSheet, SHEET_CHROME, narrationLines, sheetRows } from "./narration"
+import { NarrationSheet, Rule, SHEET_CHROME, narrationLines, sheetRows } from "./narration"
+import { codeIn, useCitedFiles } from "./cited"
+import { asDetail, detailLines } from "./details"
+import { type DetailsActions, DetailsPanel, detailsRows } from "./details-panel"
 import { End, Overview } from "./ends"
 import { Side, sideWidth } from "./side"
 import { type Move, type Near, type Stepping, useStepping } from "./use-stepping"
-import { type Layer, LayerView, layerKeys, layerWhere, lookedOn, useLayer } from "./layers"
-import type { RouteStop } from "./route"
+import { type Layer, LayerView, layerKeys, layerWhere, lookAt, lookedOn, useLayer } from "./layers"
+import { type RouteStop, throughRepos } from "./route"
 import { type Look, calledOn, definitionsOf, nearestFirst } from "./peek"
 import { openAtLine } from "../editors/editors"
 import { nextText } from "./next"
@@ -38,6 +41,9 @@ type Props = {
 const SIDE_FROM_WIDTH = 100
 // The title bar and the footer, each a line with its rule.
 const CHROME_LINES = 4
+// What the details add to the narration: its widest line, as the narration's, however wide the
+// screen.
+const DETAILS_WIDTH = 100
 // The code lines the narration leaves in view, so the stop and a little around it show.
 const CODE_KEPT = 5
 
@@ -64,6 +70,8 @@ type BodyProps = {
   tint: RGBA | undefined
   // the narration slid up under the code, else down to its heading
   narrationOpen: boolean
+  // while the step's details are open, what they do; they slide up in the narration's place
+  details: DetailsActions | undefined
 }
 
 function Body(props: BodyProps) {
@@ -83,10 +91,61 @@ function Body(props: BodyProps) {
 const nextFolded = (view: StepView, route: readonly RouteStop[], near: Near) =>
   route[near.next ?? -1]?.id !== (view.moves.next?.id ?? undefined)
 
+// What slides up under the code: the step's narration, grown by its details while they're open;
+// and the rows it takes. With something drawn over the code, nothing.
+function useSheet(props: BodyProps & { view: StepView }, room: number, drawn: ReactNode) {
+  const { view, width, narrationOpen, details } = props
+  const narrated = { summary: view.summary, flag: view.flag, values: view.predicted_values }
+  const codeAt = codeIn(useCitedFiles(view))
+  // the code's last row is kept for the note saying where the stop is
+  const narration = narrationLines(narrated, width, room - 1 - CODE_KEPT - SHEET_CHROME)
+  if (drawn !== undefined) {
+    return { rows: 0, sheet: () => null }
+  }
+
+  if (details !== undefined) {
+    // the narration whole, then what the details add to it
+    const detailed = [
+      ...narrationLines(narrated, width, Number.POSITIVE_INFINITY).map(asDetail),
+      ...detailLines(view, Math.min(width - 2, DETAILS_WIDTH), codeAt),
+    ]
+    const rows = detailsRows(detailed, room)
+    return {
+      rows: SHEET_CHROME + rows,
+      sheet: (joined: boolean) => (
+        <box flexDirection="column" style={{ flexShrink: 0 }}>
+          <Rule width={width} joined={joined} />
+          <DetailsPanel
+            lines={detailed}
+            width={width}
+            height={rows}
+            tint={props.tint}
+            {...details}
+          />
+        </box>
+      ),
+    }
+  }
+
+  return {
+    rows: sheetRows(narration, narrationOpen),
+    sheet: (joined: boolean) => (
+      <NarrationSheet
+        view={view}
+        lines={narration}
+        open={narrationOpen}
+        width={width}
+        joined={joined}
+      />
+    ),
+  }
+}
+
 // A stop: its code, with where n and p go beside it, or the call stack over it when narrow; under
-// them, the narration, slid up, the code ending its step just over it as the stop opens.
+// them, the narration, slid up, the code ending its step just over it as the stop opens, or the
+// step's details while they're open.
 function StepBody(props: BodyProps & { view: StepView }) {
-  const { view, route, near, width, height, place, onLayout, over, tint, narrationOpen } = props
+  const { view, route, near, width, height, place, onLayout, over, tint } = props
   const side = width >= SIDE_FROM_WIDTH
   const beside = sideWidth(width)
   const code = side ? width - beside : width
@@ -94,14 +153,8 @@ function StepBody(props: BodyProps & { view: StepView }) {
   const room = side ? height : height - 1
   const drawn = over(code, room)
   const text = useFileText(view.path)
-  // the code's last row is kept for the note saying where the stop is
-  const narration = narrationLines(
-    { summary: view.summary, flag: view.flag, values: view.predicted_values },
-    width,
-    room - 1 - CODE_KEPT - SHEET_CHROME,
-  )
-  const sheet = drawn === undefined ? sheetRows(narration, narrationOpen) : 0
-  const shown = windowOf(view, text.split("\n").length, room - sheet - 1, place?.top)
+  const { rows, sheet } = useSheet(props, room, drawn)
+  const shown = windowOf(view, text.split("\n").length, room - rows - 1, place?.top)
   const joined = view.end_line >= shown.first && view.end_line <= shown.last
 
   return (
@@ -123,15 +176,7 @@ function StepBody(props: BodyProps & { view: StepView }) {
         )}
         {side && <Side route={route} near={near} width={beside} />}
       </box>
-      {drawn === undefined && (
-        <NarrationSheet
-          view={view}
-          lines={narration}
-          open={narrationOpen}
-          width={width}
-          joined={joined}
-        />
-      )}
+      {sheet(joined)}
     </box>
   )
 }
@@ -150,10 +195,6 @@ function whereText(
   const repo = throughRepos(route) ? `${view.repo}  ` : ""
   return `${repo}${view.file}:${String(cursor ?? view.start_line)}`
 }
-
-// Whether the trek goes through more than one repo, so which one a stop is in says something.
-const throughRepos = (route: readonly RouteStop[]) =>
-  new Set(route.map((stop) => stop.repo)).size > 1
 
 // The call made on the cursor's line, to step into; none puts into on the first not visited.
 function callAt(view: SessionView | undefined, cursor: number | undefined): string | undefined {
@@ -547,7 +588,10 @@ export function SteppingScreen({ root, name, title, editor, onBack, tint }: Prop
   const opened = stepping.kind === "open" ? stepping : undefined
   const route = opened?.route ?? []
   const over = (code: number, room: number): ReactNode =>
-    layer === undefined || opened === undefined || view?.kind !== "step" ? undefined : (
+    layer === undefined ||
+    layer.kind === "details" ||
+    opened === undefined ||
+    view?.kind !== "step" ? undefined : (
       <LayerView
         layer={layer}
         view={view}
@@ -556,7 +600,6 @@ export function SteppingScreen({ root, name, title, editor, onBack, tint }: Prop
         height={room}
         tint={tint}
         onWent={back}
-        open={open}
         close={close}
         narrationOpen={narrationOpen}
         onNarration={() => setNarrationOpen((was) => !was)}
@@ -588,6 +631,18 @@ export function SteppingScreen({ root, name, title, editor, onBack, tint }: Prop
               overWhole={layer?.kind === "route"}
               tint={tint}
               narrationOpen={narrationOpen}
+              details={
+                layer?.kind === "details" && opened !== undefined
+                  ? {
+                      onGo: (id) => {
+                        opened.go(id)
+                        back()
+                      },
+                      onOpen: (look) => open(lookAt(look)),
+                      onClose: close,
+                    }
+                  : undefined
+              }
             />
           )}
         </OrKeysHelp>

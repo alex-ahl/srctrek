@@ -124,7 +124,7 @@ test("the cursor marks its line, and i steps into the call made on it", async ()
   expect(frame).toMatch(/›\s+1 ▶ +export function send\(total\)/)
 })
 
-test("d opens a step's details: how it was reached, with the cited line's code, and its context", async () => {
+test("d slides a step's details up under its code: how it was reached, with the cited line's code, and its context", async () => {
   const root = await repoWithTwoCalls()
   const frame = await frameAfter(
     stepping(root),
@@ -139,9 +139,7 @@ test("d opens a step's details: how it was reached, with the cited line's code, 
     34,
   )
 
-  expect(frame).toContain("REACHED FROM")
-  expect(frame).toMatch(/› +stop 1/)
-  expect(frame).toMatch(/main\.ts:1 [^\n]*\n +const total = pay\(\)/)
+  expect(frame).toMatch(/› REACHED FROM {2}main\.ts, line 1 *\n +const total = pay\(\)/)
   expect(frame).toContain("CONTEXT")
   expect(frame).toContain("↵: go there")
 })

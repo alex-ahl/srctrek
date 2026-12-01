@@ -5,7 +5,7 @@ import { COLOUR, useTones } from "../ui/theme"
 import { Valued, wrapValues } from "../ui/values"
 import { FLAGS, flagWords } from "./flags"
 import { howNext } from "./next"
-import type { RouteStop } from "./route"
+import { type RouteStop, throughRepos } from "./route"
 import type { Near } from "./use-stepping"
 import { SEPARATOR } from "../ui/separator"
 
@@ -76,15 +76,25 @@ function Heading({ title, letter }: { title: string; letter: string }) {
   )
 }
 
-// Where a neighbouring stop is: "this file  ¦  line 40" in the stop's own file, else its repo and
-// path, cut from the left so the folder and file show.
-function PlaceLine({ stop, from, room }: { stop: RouteStop; from: RouteStop; room: number }) {
+// Where a neighbouring stop is: "this file  ¦  line 40" in the stop's own file, else its path, cut
+// from the left so the folder and file show, after its repo in a trek through several.
+function PlaceLine({
+  stop,
+  from,
+  room,
+  repos,
+}: {
+  stop: RouteStop
+  from: RouteStop
+  room: number
+  repos: boolean
+}) {
   const tones = useTones()
   if (stop.repo === from.repo && stop.file === from.file) {
     return <text fg={tones.dim}>{`this file${SEPARATOR}line ${String(stop.line)}`}</text>
   }
 
-  const repo = `${stop.repo}${SEPARATOR}`
+  const repo = repos ? `${stop.repo}${SEPARATOR}` : ""
   return (
     <text>
       <span fg={tones.dim}>{repo}</span>
@@ -123,12 +133,15 @@ function Neighbour({
   from,
   full,
   room,
+  repos,
 }: {
   how: string
   stop: RouteStop
   from: RouteStop
   full: boolean
   room: number
+  // the trek goes through several repos, so the stop's is named
+  repos: boolean
 }) {
   const tones = useTones()
   const summary = full ? cutSummary(stop.summary, room) : []
@@ -141,7 +154,7 @@ function Neighbour({
           {fit(stop.name, Math.max(1, room - how.length - 1))}
         </span>
       </text>
-      <PlaceLine stop={stop} from={from} room={room} />
+      <PlaceLine stop={stop} from={from} room={room} repos={repos} />
       {summary.map((line, i) => (
         <text key={i} fg={COLOUR.text} attributes={TextAttributes.ITALIC}>
           <Valued line={line} />
@@ -174,6 +187,7 @@ export function Side({
   width: number
 }) {
   const room = roomIn(width)
+  const repos = throughRepos(route)
   const tones = useTones()
   const here = route[near.at]
   const after = route[near.next ?? -1]
@@ -191,7 +205,14 @@ export function Side({
         <text fg={tones.dim}>the end of the trek</text>
       ) : (
         <>
-          <Neighbour how={howNext(here, after)} stop={after} from={here} full room={room} />
+          <Neighbour
+            how={howNext(here, after)}
+            stop={after}
+            from={here}
+            full
+            room={room}
+            repos={repos}
+          />
           <PastLine near={near} />
         </>
       )}
@@ -201,7 +222,14 @@ export function Side({
       {before === undefined || here === undefined ? (
         <text fg={tones.dim}>the overview</text>
       ) : (
-        <Neighbour how={howBack(here, before)} stop={before} from={here} full={false} room={room} />
+        <Neighbour
+          how={howBack(here, before)}
+          stop={before}
+          from={here}
+          full={false}
+          room={room}
+          repos={repos}
+        />
       )}
     </box>
   )

@@ -117,7 +117,8 @@ export const sheetRows = (lines: readonly NarrationLine[], open: boolean) =>
 // that's in view.
 const DASH = "╌"
 
-function Rule({ width, joined }: { width: number; joined: boolean }) {
+/** The sheet's dashed rule, `width` wide, joined at its left to the step's line when `joined`. */
+export function Rule({ width, joined }: { width: number; joined: boolean }) {
   const tones = useTones()
   return (
     <text fg={tones.accent}>{(joined ? "└" : DASH) + DASH.repeat(Math.max(0, width - 1))}</text>

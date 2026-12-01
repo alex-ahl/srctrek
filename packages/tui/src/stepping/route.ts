@@ -104,3 +104,7 @@ export function stepPast(
   const ahead = by === 1 ? indexes.slice(at + 1) : indexes.slice(0, at).toReversed()
   return ahead.find(shown)
 }
+
+/** Whether the trek goes through more than one repo, so which one a stop is in says something. */
+export const throughRepos = (route: readonly RouteStop[]) =>
+  new Set(route.map((stop) => stop.repo)).size > 1

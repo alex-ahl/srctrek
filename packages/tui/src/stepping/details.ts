@@ -1,90 +1,103 @@
 import type { StepView } from "@srctrek/core"
 import { wrap } from "../ui/text"
 import type { Tone } from "../ui/theme"
-import { flagWords } from "./flags"
+import { wrapValues } from "../ui/values"
+import type { NarrationLine } from "./narration"
 import type { Look } from "./peek"
 import { SEPARATOR } from "../ui/separator"
 
+/** A run of a detail line's text in one look: its tone, the text colour when none. */
+export type DetailPart = Readonly<{ text: string; tone?: Tone; bold?: boolean }>
+
 /**
- * A line of a step's details: its text and look, and, for a line that leads somewhere, the step
- * enter goes to.
+ * A line of a step's details: its runs of text, and, for a line that leads somewhere, the step
+ * enter goes to, or the cited line it opens beside the trek.
  */
 export type DetailLine = Readonly<{
-  text: string
-  tone?: Tone
-  bold?: boolean
+  parts: readonly DetailPart[]
   goes?: string
-  // a cited line, which enter opens beside the trek
   opens?: Look
 }>
 
 /** A cited line's code, as the file has it now; empty where it can't be read. */
 export type CodeAt = (path: string, line: number) => string
 
-const blank: DetailLine = { text: "" }
-const heading = (text: string): DetailLine => ({ text, tone: "dim" })
+// Before the lines under a heading.
+const INDENT = "  "
 
-// `text` wrapped to `width`, each line indented `indent`, in one look.
-function wrapped(text: string, width: number, indent: string, look: Omit<DetailLine, "text"> = {}) {
-  return wrap(text, Math.max(10, width - indent.length)).map((line) => ({
-    ...look,
-    text: `${indent}${line}`,
+const blank: DetailLine = { parts: [] }
+const plain = (text: string, look: Omit<DetailPart, "text"> = {}): DetailLine => ({
+  parts: [{ text, ...look }],
+})
+const heading = (text: string): DetailLine => plain(text, { tone: "dim" })
+
+// Text with the example's values marked «so», wrapped to `width`, each line `indent` in, the values
+// in their tone.
+function valued(text: string, width: number, indent = ""): DetailLine[] {
+  return wrapValues(text, Math.max(10, width - indent.length)).map((parts) => ({
+    parts: [
+      { text: indent },
+      ...parts.map((part) => (part.value ? { text: part.text, tone: "value" as const } : part)),
+    ],
   }))
 }
 
-// "line 15  order ≈ { … }   predicted", the value whole, wrapped, as the code's line shows it cut.
-function valueLines(value: StepView["predicted_values"][number], width: number): DetailLine[] {
-  const subject = value.role === "return" ? "returns" : value.name
-  const doubt = value.uncertain === true
-  const wording = doubt ? "predicted, unsure" : "predicted"
-  const text = `line ${String(value.line)}  ${subject} ${doubt ? "≈?" : "≈"} ${value.value}   ${wording}`
-  return wrapped(text, width, "  ", { tone: doubt ? "warn" : "dim" })
-}
-
-// How the step was reached, from which stop, then each line its evidence cites with that line's
-// code under it; a link with no evidence of its own says it's guessed.
-function cameFromLines(view: StepView, codeAt: CodeAt): DetailLine[] {
+// "REACHED FROM  receiptEmail, line 25", enter going to it; then each cited line's code, the
+// step's name lit in it, enter opening it; a link with no evidence of its own says it's guessed.
+function cameFromLines(view: StepView, width: number, codeAt: CodeAt): DetailLine[] {
   const link = view.came_from
   if (link === null) {
     return []
   }
 
-  const name = link.name === null ? "" : `${SEPARATOR}${link.name}`
-  const guessed = link.guessed ? "   guessed: matched by name" : ""
-  const cites = link.cites.flatMap((cite): DetailLine[] => [
-    {
-      text: `    ${cite.repo}: ${cite.file}:${String(cite.line)}`,
-      tone: "dim",
-      opens: {
-        path: cite.path,
-        line: cite.line,
-        label: `evidence${SEPARATOR}${cite.file}:${String(cite.line)}`,
+  const [only] = link.cites
+  const single = link.cites.length === 1 && only !== undefined && only.file === link.file
+  const name = link.name ?? link.file
+  const head: DetailLine = {
+    parts: [
+      { text: `${link.label.toUpperCase()}  `, tone: "dim" },
+      { text: name, bold: true },
+      {
+        text: single ? `, line ${String(only.line)}` : `${SEPARATOR}stop ${String(link.number)}`,
+        tone: "dim",
       },
-    },
-    { text: `      ${codeAt(cite.path, cite.line)}` },
-  ])
+    ],
+    goes: link.id,
+  }
+  const cites = link.cites.flatMap((cite): DetailLine[] => {
+    const opens = {
+      path: cite.path,
+      line: cite.line,
+      label: `evidence${SEPARATOR}${cite.file}:${String(cite.line)}`,
+    }
+    const code = wrap(codeAt(cite.path, cite.line), Math.max(10, width - INDENT.length))
+    return [
+      ...(single
+        ? []
+        : [plain(`${INDENT}${cite.file}, line ${String(cite.line)}`, { tone: "dim" })]),
+      ...code.map((text, at) => ({
+        parts: lit(text, view.name ?? ""),
+        ...(at === 0 ? { opens } : {}),
+      })),
+    ]
+  })
+  const guessed = link.guessed
+    ? [plain(`${INDENT}guessed: matched by name, no line cited`, { tone: "warn" })]
+    : []
 
-  return [
-    blank,
-    heading(link.label.toUpperCase()),
-    {
-      text: `  stop ${String(link.number)}${name}${guessed}`,
-      ...(link.guessed ? { tone: "warn" as const } : {}),
-      goes: link.id,
-    },
-    ...cites,
-  ]
+  return [blank, head, ...cites, ...guessed]
 }
 
-function flagLines(view: StepView, width: number): DetailLine[] {
-  const flag = view.flag ?? undefined
-  if (flag === undefined) {
-    return []
-  }
-
-  const tone: Tone = flag.severity === "high" ? "bad" : "warn"
-  const note = wrap(`${flagWords(flag.severity)}${SEPARATOR}${flag.note}`, width - 2)
-  return [blank, heading("FLAG"), ...note.map((text) => ({ text: `  ${text}`, tone }))]
+// A line of code `INDENT` in, every `name` in it lit, the part that leads to the step.
+function lit(code: string, name: string): DetailPart[] {
+  const pieces = name === "" ? [code] : code.split(name)
+  return [
+    { text: INDENT },
+    ...pieces.flatMap((piece, i): DetailPart[] => [
+      ...(i > 0 ? [{ text: name, tone: "accent" as const, bold: true }] : []),
+      { text: piece },
+    ]),
+  ]
 }
 
 // Each piece of context by name and place, enter going there, its reason wrapped under it.
@@ -95,11 +108,16 @@ function contextLines(view: StepView, width: number): DetailLine[] {
 
   const piece = (ref: StepView["context"][number]): DetailLine[] => [
     {
-      text: `  ${ref.name ?? ref.file}   ${ref.repo}: ${ref.file}:${String(ref.start_line)}`,
-      tone: "accent",
+      parts: [
+        { text: INDENT },
+        { text: ref.name ?? ref.file, bold: true },
+        { text: `${SEPARATOR}${ref.file}:${String(ref.start_line)}`, tone: "dim" },
+      ],
       goes: ref.id,
     },
-    ...wrapped(ref.summary, width, "    ", { tone: "dim" }),
+    ...wrap(ref.summary, Math.max(10, width - 2 * INDENT.length)).map((text) =>
+      plain(`${INDENT}${INDENT}${text}`, { tone: "dim" }),
+    ),
   ]
   return [blank, heading("CONTEXT"), ...view.context.flatMap(piece)]
 }
@@ -111,32 +129,38 @@ function questionLines(view: StepView, width: number): DetailLine[] {
 
   const note = (each: StepView["notes"][number]): DetailLine[] => [
     blank,
-    { text: `  Q: ${each.question}`, bold: true },
-    ...wrap(each.answer, width - 4).map((text) => ({ text: `    ${text}` })),
+    plain(`${INDENT}Q: ${each.question}`, { bold: true }),
+    ...wrap(each.answer, width - 4).map((text) => plain(`    ${text}`)),
   ]
   return [blank, heading("QUESTIONS"), ...view.notes.flatMap(note)]
 }
 
 /**
- * A step's details, `width` wide: its summary and details, how it was reached with the evidence,
- * its flag, its values whole, its context, and its questions.
+ * What a step's details add to its narration, `width` wide: its details, how it was reached with
+ * the evidence, its context, and its questions.
  */
 export function detailLines(view: StepView, width: number, codeAt: CodeAt): DetailLine[] {
-  const values: DetailLine[] =
-    view.predicted_values.length === 0
-      ? []
-      : [blank, heading("VALUES"), ...view.predicted_values.flatMap((v) => valueLines(v, width))]
-
   return [
-    ...wrapped(view.summary, width, "", { bold: true }),
-    blank,
-    ...view.details
-      .split("\n")
-      .flatMap((paragraph) => wrap(paragraph, width).map((text) => ({ text }))),
-    ...cameFromLines(view, codeAt),
-    ...flagLines(view, width),
-    ...values,
+    ...view.details.split("\n").flatMap((paragraph) => [blank, ...valued(paragraph, width)]),
+    ...cameFromLines(view, width, codeAt),
     ...contextLines(view, width),
     ...questionLines(view, width),
   ]
+}
+
+/** A line of the narration as a detail line: its mark, then its words, its values in their tone. */
+export function asDetail(line: NarrationLine): DetailLine {
+  return {
+    parts: [
+      ...(line.mark === undefined ? [] : [{ text: line.mark.text, tone: line.mark.tone }]),
+      ...line.parts.map((part) => ({
+        text: part.text,
+        ...(part.value
+          ? { tone: "value" as const }
+          : line.tone === undefined
+            ? {}
+            : { tone: line.tone }),
+      })),
+    ],
+  }
 }
