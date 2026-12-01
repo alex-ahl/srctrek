@@ -51,3 +51,44 @@ test("takes its rule and one line when slid down", () => {
   expect(sheetRows(lines, true)).toBe(1 + lines.length)
   expect(sheetRows(lines, false)).toBe(2)
 })
+
+const values = [
+  { name: "to", value: '"ada@x.com"', line: 4, role: "argument" as const },
+  { name: "email", value: '"To: ada"', line: 5, role: "return" as const },
+]
+
+test("lists the predicted values under a heading that says so, each by its line", () => {
+  const lines = narrationLines({ summary: "s", values, flag: null }, WIDTH, 30)
+
+  expect(shown(lines)).toEqual([
+    "s",
+    "",
+    "PREDICTED, IN THIS EXAMPLE",
+    'line 4  to ≈ "ada@x.com"',
+    'line 5  returns ≈ "To: ada"',
+  ])
+  expect(lines.at(-1)?.parts.map((part) => part.value)).toEqual([false, true])
+})
+
+test("cut to fit, gives up the summary, then the values, before the flag", () => {
+  const withValues = { summary, values, flag }
+
+  expect(shown(narrationLines(withValues, WIDTH, 9))).toEqual([
+    "receiptEmail gets the address",
+    "… d: the rest",
+    "",
+    "PREDICTED, IN THIS EXAMPLE",
+    'line 4  to ≈ "ada@x.com"',
+    'line 5  returns ≈ "To: ada"',
+    "",
+    "⚠ likely wrong  The email has no total",
+    "                line at all",
+  ])
+  expect(shown(narrationLines(withValues, WIDTH, 5))).toEqual([
+    "receiptEmail gets the address",
+    "… d: the rest",
+    "",
+    "⚠ likely wrong  The email has no total",
+    "                line at all",
+  ])
+})

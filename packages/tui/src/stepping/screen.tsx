@@ -95,7 +95,11 @@ function StepBody(props: BodyProps & { view: StepView }) {
   const drawn = over(code, room)
   const text = useFileText(view.path)
   // the code's last row is kept for the note saying where the stop is
-  const narration = narrationLines(view, width, room - 1 - CODE_KEPT - SHEET_CHROME)
+  const narration = narrationLines(
+    { summary: view.summary, flag: view.flag, values: view.predicted_values },
+    width,
+    room - 1 - CODE_KEPT - SHEET_CHROME,
+  )
   const sheet = drawn === undefined ? sheetRows(narration, narrationOpen) : 0
   const shown = windowOf(view, text.split("\n").length, room - sheet - 1, place?.top)
   const joined = view.end_line >= shown.first && view.end_line <= shown.last

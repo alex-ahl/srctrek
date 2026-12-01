@@ -25,9 +25,10 @@ export type NarrationLine = Readonly<{
   tone: Tone | undefined
 }>
 
-/** What the narration tells of a stop: its summary, and its flag when it has one. */
+/** What the narration tells of a stop: its summary, its predicted values, and its flag. */
 export type Narrated = Readonly<{
   summary: string
+  values?: StepView["predicted_values"] | undefined
   flag?: NonNullable<StepView["flag"]> | null | undefined
 }>
 
@@ -59,10 +60,35 @@ function noteLines(view: Narrated, width: number): NarrationLine[] {
   return [BLANK, ...note]
 }
 
+// "line 24  to ≈ ", dim, then the value in its tone, cut to `width`.
+function valueLine(value: NonNullable<Narrated["values"]>[number], width: number): NarrationLine {
+  const subject = value.role === "return" ? "returns" : value.name
+  const before = `line ${String(value.line)}  ${subject} ${value.uncertain === true ? "≈?" : "≈"} `
+  return {
+    mark: undefined,
+    parts: [
+      { text: before, value: false },
+      { text: fit(value.value, Math.max(1, width - before.length)), value: true },
+    ],
+    tone: "dim",
+  }
+}
+
+// After a blank line, the predicted values under a heading that says they're predicted.
+function valueLines(view: Narrated, width: number): NarrationLine[] {
+  const values = view.values ?? []
+  if (values.length === 0) {
+    return []
+  }
+
+  const heading = { mark: undefined, parts: [{ text: "PREDICTED, IN THIS EXAMPLE", value: false }] }
+  return [BLANK, { ...heading, tone: "dim" }, ...values.map((value) => valueLine(value, width))]
+}
+
 /**
- * The narration under a step's code, `width` wide, its values set apart: its summary, then its
- * flag's note, in at most `rows` rows. Cut to fit, the summary goes first so the flag stays, and a
- * line says where the rest is.
+ * The narration under a step's code, `width` wide, its values set apart: its summary, its predicted
+ * values, then its flag's note, in at most `rows` rows. Cut to fit, the summary goes first, then
+ * the values, so the flag stays; a line says where the rest is.
  */
 export function narrationLines(view: Narrated, width: number, rows: number): NarrationLine[] {
   const inside = Math.min(NARRATION_WIDTH, width - INDENT.length)
@@ -71,14 +97,16 @@ export function narrationLines(view: Narrated, width: number, rows: number): Nar
     parts,
     tone: undefined,
   }))
+  const values = valueLines(view, inside)
   const note = noteLines(view, inside)
-  if (summary.length + note.length <= rows) {
-    return [...summary, ...note]
+  if (summary.length + values.length + note.length <= rows) {
+    return [...summary, ...values, ...note]
   }
 
-  const noteShown = note.slice(0, Math.max(0, rows - 1))
-  const summaryShown = summary.slice(0, Math.max(0, rows - 1 - noteShown.length))
-  return [...summaryShown, REST, ...noteShown]
+  const kept = values.length + note.length <= rows - 1 ? [...values, ...note] : note
+  const keptShown = kept.slice(0, Math.max(0, rows - 1))
+  const summaryShown = summary.slice(0, Math.max(0, rows - 1 - keptShown.length))
+  return [...summaryShown, REST, ...keptShown]
 }
 
 /** The rows the sheet takes: its rule, and the narration's lines, or its one line slid down. */

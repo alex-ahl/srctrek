@@ -928,7 +928,7 @@
 
   <section>
     <h2>7. Stepping without an editor plugin</h2>
-    <p class="note">The step view drawn in the terminal, for editors without a plugin: the code with the step's lines, narration, values, and signs, the call stack beside it. The narration is slid up under the code, across the screen, over the footer: a dashed accent rule, then the summary, at most 100 columns, the example's values in their tone without their markers, and the flag's note behind its mark and severity in its tone. The step's lines carry a solid accent line down the gutter; as the stop opens, the code ends its step two lines over the rule, and the line runs on, dashed, into the rule; a step too tall for that opens at its first line. <code>space</code> slides the narration down to one line, the flag's severity and the start of the summary, and back up; it stays as it's left from stop to stop. Where it would leave fewer than five lines of code, the summary is cut first, the flag kept, and a line says <code>d</code> shows the rest. <code>e</code> opens the step in the user's editor at its line.</p>
+    <p class="note">The step view drawn in the terminal, for editors without a plugin: the code with the step's lines, narration, values, and signs, the call stack beside it. The narration is slid up under the code, across the screen, over the footer: a dashed accent rule, then the summary, at most 100 columns, the example's values in their tone without their markers, the predicted values each by its line under a heading that says they're predicted, and the flag's note behind its mark and severity in its tone. The step's lines carry a solid accent line down the gutter; as the stop opens, the code ends its step two lines over the rule, and the line runs on, dashed, into the rule; a step too tall for that opens at its first line. <code>space</code> slides the narration down to one line, the flag's severity and the start of the summary, and back up; it stays as it's left from stop to stop. Where it would leave fewer than five lines of code, the summary is cut first, then the predicted values, the flag kept, and a line says <code>d</code> shows the rest. <code>e</code> opens the step in the user's editor at its line.</p>
     <figure><figcaption>S11, with the call stack on the right</figcaption>
       <div class="term screen">
         <div class="tb"><span><b>srctrek</b> <span class="dim">›</span> 11 / 19  ¦  api  ¦  src/handlers/refunds.ts:8</span><span>call  ¦  s8 › s11</span></div>
@@ -956,6 +956,10 @@
         <div class="narr-sheet">
           <div class="ln a">└╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌</div>
           <div class="ln">createRefund validates the amount of <span class="v">499</span>, stores a refund, publishes it, and returns <span class="v">202</span>.</div>
+          <div class="ln"> </div>
+          <div class="ln dim">PREDICTED, IN THIS EXAMPLE</div>
+          <div class="ln dim">line 9  amount ≈ <span class="v">499</span></div>
+          <div class="ln dim">line 19  returns ≈ <span class="v">{ status: 202 }</span></div>
           <div class="ln"> </div>
           <div class="ln"><span class="r">⚠ likely wrong</span>  Accepts the web's <span class="v">499</span> (kronor) as 499 öre, so the refund is a hundredth of what the customer asked for.</div>
         </div>

@@ -1,6 +1,6 @@
 import { TextAttributes } from "@opentui/core"
 import type { StepView } from "@srctrek/core"
-import { fit, fitPath, wrap } from "../ui/text"
+import { fitPath, wrap } from "../ui/text"
 import { COLOUR, useTones } from "../ui/theme"
 import { codeIn, useCitedFiles } from "./cited"
 import type { CodeAt } from "./details"
@@ -168,34 +168,9 @@ function Then({
   )
 }
 
-// Its predicted values under a heading that says they're predicted, each on its line: the line
-// and what it names dim, the value in its tone.
-function Values({ stop, width }: { stop: RouteStop; width: number }) {
-  const tones = useTones()
-  if (stop.values.length === 0) {
-    return null
-  }
-
-  return (
-    <box flexDirection="column" style={{ flexShrink: 0, marginTop: 1 }}>
-      <text fg={tones.dim}>PREDICTED, IN THIS EXAMPLE</text>
-      {stop.values.map((value, i) => {
-        const subject = value.role === "return" ? "returns" : value.name
-        const before = `line ${String(value.line)}  ${subject} ${value.uncertain === true ? "≈?" : "≈"} `
-        return (
-          <text key={i} fg={tones.dim}>
-            {before}
-            <span fg={tones.value}>{fit(value.value, Math.max(1, width - before.length))}</span>
-          </text>
-        )
-      })}
-    </box>
-  )
-}
-
 /**
  * Beside the route, what its rows don't say of the chosen stop: how it's reached, with the
- * evidence; where it goes, where that isn't the next row; and its values. Its narration is under
+ * evidence; and where it goes, where that isn't the next row. Its narration and values are under
  * both.
  */
 export function Preview({
@@ -223,7 +198,6 @@ export function Preview({
     <box flexDirection="column" style={{ width, height, overflow: "hidden", flexShrink: 0 }}>
       <Reached route={route} stop={stop} view={view} codeAt={codeAt} width={width} />
       <Then route={route} at={at} view={view} width={width} />
-      <Values stop={stop} width={width} />
     </box>
   )
 }
