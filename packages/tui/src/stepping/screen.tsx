@@ -514,6 +514,9 @@ const OVERVIEW_HINTS: readonly KeyHint[] = [
   HELP_HINT,
 ]
 
+// Where the trek couldn't open, back is all there is to do.
+const FAILED_HINTS: readonly KeyHint[] = [{ key: "esc", does: "back" }]
+
 // After the last stop, back to it and the route map are all there is to do.
 const END_HINTS: readonly KeyHint[] = [
   { key: "p", does: "the last stop" },
@@ -523,6 +526,7 @@ const END_HINTS: readonly KeyHint[] = [
 
 // What the footer offers: what's open's keys, the overview's, the end's, else a stop's.
 function footerKeys(
+  stepping: Stepping,
   layer: Layer | undefined,
   view: SessionView | undefined,
   next: string,
@@ -530,6 +534,11 @@ function footerKeys(
   // p goes somewhere from here
   back: boolean,
 ): readonly KeyHint[] {
+  // none while the trek opens, so the line comes once, whole; only back where it couldn't
+  if (stepping.kind !== "open") {
+    return stepping.kind === "failed" ? FAILED_HINTS : []
+  }
+
   if (layer !== undefined) {
     return layerKeys(layer, narrationOpen)
   }
@@ -721,6 +730,7 @@ export function SteppingScreen({ root, name, title, editor, onBack, tint, overvi
       <Footer
         keys={help.footer(
           footerKeys(
+            stepping,
             layer,
             view,
             nextWords(opened),

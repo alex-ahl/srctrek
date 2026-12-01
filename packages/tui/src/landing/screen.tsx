@@ -225,9 +225,19 @@ const viewKeys = (query: string, enter: readonly KeyHint[]): readonly KeyHint[] 
 const narrowedTo = (rows: readonly LandingRow[], query: string) =>
   rows.filter((row) => row.label.toLowerCase().includes(query.toLowerCase()))
 
-// The footer: a repo's open branches' keys while they're open, else the selected line's.
-const footerOf = (dropOpen: boolean, line: readonly KeyHint[]): readonly KeyHint[] =>
-  dropOpen ? DROP_KEYS : line
+// Whether the page is done reading: drawn, or it couldn't read the branches.
+const readyOf = (shown: boolean, branches: Readonly<{ kind: string }>) =>
+  shown || branches.kind === "failed"
+
+// The footer: a repo's open branches' keys while they're open, else the selected line's; none
+// while the page reads, so the line comes once, with the list.
+function footerOf(ready: boolean, dropOpen: boolean, line: readonly KeyHint[]): readonly KeyHint[] {
+  if (!ready) {
+    return []
+  }
+
+  return dropOpen ? DROP_KEYS : line
+}
 
 const CHOOSE: KeyHint = { key: "↑/↓", does: "choose a line (also j/k)" }
 
@@ -467,6 +477,7 @@ export function Landing(props: Props) {
       failed={branches.kind === "failed" ? branches.why : undefined}
       notice={notice.text}
       footer={footerOf(
+        readyOf(shown, branches),
         drop.drop !== undefined,
         help.footer(pageKeys(sheet.open ? sheet.keys : undefined, view, besides, query, split)),
       )}

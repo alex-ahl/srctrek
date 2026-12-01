@@ -47,7 +47,7 @@ export function choiceName(choice: ChangeChoice): string {
 
 /**
  * A picked change on its way, on a screen of its own: still being worked out, or why it couldn't
- * be, with esc to go back.
+ * be, with esc to go back; the footer offers it only where it couldn't.
  */
 export function PendingScreen({ pending, onBack }: { pending: Pending; onBack: () => void }) {
   const tones = useTones()
@@ -64,7 +64,8 @@ export function PendingScreen({ pending, onBack }: { pending: Pending; onBack: (
           <text fg={tones.bad}>{`✕ couldn't open ${name}: ${pending.why}`}</text>
         )}
       </box>
-      <Footer keys={[{ key: "esc", does: "back" }]} />
+      {/* no keys while it opens, so the change's own come once, whole; esc still goes back */}
+      <Footer keys={pending.kind === "opening" ? [] : [{ key: "esc", does: "back" }]} />
     </box>
   )
 }

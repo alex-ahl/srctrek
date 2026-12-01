@@ -1060,8 +1060,10 @@ test("waits for what's read here before drawing the list, saying so once it take
   // a read that's quick enough never shows it's reading
   expect(before).not.toContain("reading")
   expect(before).toContain("srctrek")
-  expect(before).toContain("?: keys")
+  // no keys until the list is in, so the footer comes once, whole
+  expect(before).not.toContain("?: keys")
   expect(whole).toContain("feature/refunds")
+  expect(whole).toContain("?: keys")
   expect(whole).toContain("d: 2 done treks")
 })
 
