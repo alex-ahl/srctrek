@@ -477,7 +477,14 @@ const OVERVIEW_HINTS: readonly KeyHint[] = [
   HELP_HINT,
 ]
 
-// What the footer offers: what's open's keys, the overview's, else a stop's.
+// After the last stop, back to it and the route map are all there is to do.
+const END_HINTS: readonly KeyHint[] = [
+  { key: "p", does: "the last stop" },
+  { key: "r", does: "route" },
+  HELP_HINT,
+]
+
+// What the footer offers: what's open's keys, the overview's, the end's, else a stop's.
 function footerKeys(
   layer: Layer | undefined,
   view: SessionView | undefined,
@@ -488,7 +495,11 @@ function footerKeys(
     return layerKeys(layer, narrationOpen)
   }
 
-  return view?.kind === "overview" ? OVERVIEW_HINTS : stepHints(next, narrationOpen)
+  if (view?.kind === "overview") {
+    return OVERVIEW_HINTS
+  }
+
+  return view?.kind === "end" ? END_HINTS : stepHints(next, narrationOpen)
 }
 
 // Where the trek is in its route; nowhere until it's open.

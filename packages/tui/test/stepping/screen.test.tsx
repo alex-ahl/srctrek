@@ -87,6 +87,27 @@ test("space slides the narration down to one line, the start of its summary", as
   expect(frame).toMatch(/╌+ *\n +main calls pay *\n─/)
 })
 
+test("the end says the outcome is predicted, lists the flags, and offers only what works there", async () => {
+  const root = await repoWithTrek()
+  const frame = await frameAfter(
+    stepping(root),
+    async (input, screen) => {
+      await screen.shows("1 / ")
+      for (const at of ["2 / ", "3 / ", "End of trek"]) {
+        input.pressKey("n")
+        await screen.shows(at)
+      }
+    },
+    120,
+    30,
+  )
+
+  expect(frame).toContain("OUTCOME, PREDICTED")
+  expect(frame).toMatch(/⚠ likely wrong {2}stop 2 {2}pay *\n +250 is hard-coded/)
+  expect(frame).toContain("p: the last stop  ¦  r: route  ¦  ?: keys")
+  expect(frame).not.toContain("space:")
+})
+
 test("into, then out, follow the call and come back", async () => {
   const root = await repoWithTrek()
   const frame = await frameAfter(
