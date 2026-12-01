@@ -475,6 +475,41 @@ test("a pull request's screen names it by its title, and who opened it", async (
   expect(frame).toContain("alice  ¦  3 commits  ¦  5 files")
 })
 
+test("a merged pull request's screen says it was merged, its commits being in its base", async () => {
+  const url = "https://github.com/acme/web/pull/12"
+  const merged: ChangeSummary = {
+    changed: [
+      {
+        repo: "web",
+        base: "main",
+        head: { kind: "pull", number: 12 },
+        commits: 0,
+        files: 0,
+        added: 0,
+        removed: 0,
+      },
+    ],
+    unchanged: [],
+    code: false,
+  }
+  const empty: TrekStatus = { kind: "empty", name: "web-pr-12" }
+  const change: OpenChange = { summary: merged, status: () => Promise.resolve(empty) }
+  const pullRequest = () =>
+    Promise.resolve({
+      title: "Add partial refunds",
+      author: "alice",
+      draft: false,
+      ended: "merged" as const,
+    })
+  const opening: Opening = { kind: "change", choice: { kind: "pull-request", url } }
+  const open = () => Promise.resolve(change)
+  const frame = await narrow(app(".", opening, sources({ open, pullRequest })), (_input, on) =>
+    on.shows("alice  ¦  merged"),
+  )
+
+  expect(frame).toContain("alice  ¦  merged  ¦  no commits  ¦  0 files")
+})
+
 test("a change that opens quickly comes up without an opening screen first", async () => {
   const opened = deferred<OpenChange>()
   const open = () => opened.promise

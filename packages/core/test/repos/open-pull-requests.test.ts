@@ -184,7 +184,7 @@ describe("openPullRequests", () => {
 describe("pullRequestOf", () => {
   test("is the pull request at a link: its title, who opened it, and whether it's a draft", async () => {
     const gh = await fakeGh(
-      `echo '{"title":"Add partial refunds","author":{"login":"alice"},"isDraft":true}'`,
+      `echo '{"title":"Add partial refunds","author":{"login":"alice"},"isDraft":true,"state":"OPEN"}'`,
     )
 
     const pull = await pullRequestOf(
@@ -194,5 +194,19 @@ describe("pullRequestOf", () => {
     )
 
     expect(pull).toEqual({ title: "Add partial refunds", author: "alice", draft: true })
+  })
+
+  test("says how a pull request ended, once merged", async () => {
+    const gh = await fakeGh(
+      `echo '{"title":"Add partial refunds","author":{"login":"alice"},"isDraft":false,"state":"MERGED"}'`,
+    )
+
+    const pull = await pullRequestOf(
+      await tempDir("repo-"),
+      "https://github.com/acme/api/pull/12",
+      gh,
+    )
+
+    expect(pull).toMatchObject({ ended: "merged" })
   })
 })

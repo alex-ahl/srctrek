@@ -167,8 +167,9 @@ function commitsText(changed: readonly ChangedRepoSummary[]): string {
 }
 
 /**
- * The change's second line: who opened a pull request and whether it's a draft, then how many
- * commits and files, each repo's files where there are several; none for code as it is.
+ * The change's second line: who opened a pull request, whether it's a draft, and whether it was
+ * merged or closed, then how many commits and files, each repo's files where there are several;
+ * none for code as it is.
  */
 export function sizeText(
   summary: ChangeSummary,
@@ -179,7 +180,14 @@ export function sizeText(
     return undefined
   }
 
-  const who = details === undefined ? [] : [details.author, ...(details.draft ? ["draft"] : [])]
+  const who =
+    details === undefined
+      ? []
+      : [
+          details.author,
+          ...(details.draft ? ["draft"] : []),
+          ...(details.ended === undefined ? [] : [details.ended]),
+        ]
   const files = count(
     changed.reduce((sum, repo) => sum + repo.files, 0),
     "file",

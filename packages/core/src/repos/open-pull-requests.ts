@@ -97,13 +97,22 @@ async function runGh(cwd: string, gh: string, args: string[]): Promise<unknown> 
 }
 
 /** A pull request as its screen names it: its title, who opened it, and whether it's a draft. */
-export type PullRequestDetails = Readonly<{ title: string; author: string; draft: boolean }>
+export type PullRequestDetails = Readonly<{
+  title: string
+  author: string
+  draft: boolean
+  // how it ended, once merged or closed; its commits then may be in its base already
+  ended?: "merged" | "closed"
+}>
 
 const ViewedSchema = z.object({
   title: z.string(),
   author: z.object({ login: z.string() }),
   isDraft: z.boolean(),
+  state: z.enum(["OPEN", "CLOSED", "MERGED"]),
 })
+
+const ENDED = { OPEN: undefined, CLOSED: "closed", MERGED: "merged" } as const
 
 /** The pull request at `url`, through the user's own gh; throws with gh's own words when it can't. */
 export async function pullRequestOf(
@@ -112,9 +121,15 @@ export async function pullRequestOf(
   gh = "gh",
 ): Promise<PullRequestDetails> {
   const viewed = ViewedSchema.parse(
-    await runGh(cwd, gh, ["pr", "view", url, "--json", "title,author,isDraft"]),
+    await runGh(cwd, gh, ["pr", "view", url, "--json", "title,author,isDraft,state"]),
   )
-  return { title: viewed.title, author: viewed.author.login, draft: viewed.isDraft }
+  const ended = ENDED[viewed.state]
+  return {
+    title: viewed.title,
+    author: viewed.author.login,
+    draft: viewed.isDraft,
+    ...(ended === undefined ? {} : { ended }),
+  }
 }
 
 // A pull request as GitHub lists it, as trek names it.

@@ -295,9 +295,9 @@ the same way, with a dim `¦` and room around it: `3 commits  ¦  yours`.
   saying it's reading when that takes a moment; a trek's state being worked out shows the busy
   symbol turning.
 - **A change's screen,** opened with enter: the change in the title bar, and over its first two
-  lines what it is (a pull request by its title) and, under it, who opened a pull request and
-  whether it's a draft, its commits, its files, each repo's where there are several, and the
-  lines it adds and removes, `+126` in green and `−28` in red; then its trek's state, a saved
+  lines what it is (a pull request by its title) and, under it, who opened a pull request,
+  whether it's a draft, and `merged` or `closed` once it ended, its commits, its files, each
+  repo's where there are several, and the lines it adds and removes, `+126` in green and `−28` in red; then its trek's state, a saved
   trek's on one line with when it was built and its stops
   (`● ready  ¦  built 2h ago  ¦  14 stops`): no trek yet (what `b` does, or, with no agent set,
   `b` opening the settings to set one), building (the steps as they arrive and what the agent
