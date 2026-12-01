@@ -10,14 +10,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { LandingNote } from "./list"
 import { type StatusOf, statesKnown, useStatuses } from "./statuses"
-import {
-  type DoneTrek,
-  doneRows,
-  landingRows,
-  otherBranchRows,
-  otherPullRows,
-  withoutCheckedOut,
-} from "./rows"
+import { type DoneTrek, doneRows, landingRows, otherPullRows, withoutCheckedOut } from "./rows"
 
 /** What the landing page lists, and where each listed change's trek stands. */
 export type LandingSources = {
@@ -143,18 +136,12 @@ export function useRows(props: LandingSources) {
   const nearby = useLoaded(props.nearby)
   const entries = useLoaded(props.entries)
   const builtAt = useMemo(() => builtTimes(foundOr(entries, [])), [entries])
-  const { rows, otherPulls, otherBranches, all } = useMemo(() => {
+  const { rows, otherPulls, all } = useMemo(() => {
     const choices = foundOr(branches, undefined)
     const open = foundOr(pulls, [])
     const listed = landingRows(choices, open)
     const pullsBesides = otherPullRows(withoutCheckedOut(choices, open), choices?.base ?? "")
-    const branchesBesides = otherBranchRows(choices, open)
-    return {
-      rows: listed,
-      otherPulls: pullsBesides,
-      otherBranches: branchesBesides,
-      all: [...listed, ...pullsBesides, ...branchesBesides],
-    }
+    return { rows: listed, otherPulls: pullsBesides, all: [...listed, ...pullsBesides] }
   }, [branches, pulls])
   // the others' states are read too, for their views, though the page doesn't wait on them
   const { statuses, follow } = useStatuses(all, {
@@ -171,7 +158,6 @@ export function useRows(props: LandingSources) {
     branches,
     rows,
     otherPulls,
-    otherBranches,
     done: doneRows(foundOr(done, [])),
     nearby: foundOr(nearby, []),
     note: pullsNote(pulls),

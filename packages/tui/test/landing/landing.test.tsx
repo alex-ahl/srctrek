@@ -14,7 +14,6 @@ import {
   type DoneTrek,
   type Pick,
   landingRows,
-  otherBranchRows,
   otherPullRows,
   withoutCheckedOut,
   yourPullRows,
@@ -284,15 +283,6 @@ test("the branch checked out is the pull request opened from it, listed once", (
   // and it's on no view of its own besides
   const others = otherPullRows(withoutCheckedOut(choices, withOwn), "main")
   expect(others.map((row) => row.label)).not.toContain("#20 Partial refunds")
-})
-
-test("the other branches leave out those an open pull request was opened from", () => {
-  const withRemote: BranchChoices = {
-    ...choices,
-    others: [{ name: "origin/bo/tax", commits: 2, mine: false }],
-  }
-
-  expect(otherBranchRows(withRemote, [fromTax])).toEqual([])
 })
 
 test("beside a change's screen, a mark follows each state: ⚠ for a likely-wrong step, ⚑ for a review waiting", async () => {
@@ -1248,7 +1238,7 @@ test("lists only what's the user's: their pull requests and branches, the rest b
   expect(frame).toMatch(/your branches 2\s+fix\/rounding/)
   expect(frame).not.toContain("#14 Round refunds")
   expect(frame).not.toContain("bo/tax")
-  expect(frame).toContain("p: 1 pull request  ¦  B: 1 branch  ¦  d: 2 done treks")
+  expect(frame).toContain("p: 1 pull request  ¦  d: 2 done treks")
   expect(frame).not.toContain("S: settings")
 })
 
@@ -1266,34 +1256,6 @@ test("p lists the other pull requests on a view of their own", async () => {
 
   expect(frame).toContain("#14 Round refunds to cents")
   expect(frame).not.toContain("#12 Add partial refunds")
-})
-
-test("B lists the other branches on a view of their own: others', and the user's past the first 8", async () => {
-  const yours = Array.from({ length: 9 }, (_, at) => ({
-    name: `mine/${at}`,
-    commits: 1,
-    mine: true,
-  }))
-  const frame = await frameAfter(
-    landing({
-      load: () =>
-        Promise.resolve({
-          ...choices,
-          others: [...yours, { name: "bo/tax", commits: 2, mine: false }],
-        }),
-    }),
-    async (input, on) => {
-      await on.shows("B: 2 branches")
-      input.pressKey("B", { shift: true })
-      await on.shows("srctrek › branches")
-    },
-    120,
-    30,
-  )
-
-  expect(frame).toContain("mine/8")
-  expect(frame).toContain("bo/tax")
-  expect(frame).not.toContain("mine/7")
 })
 
 test("typing on a view of its own narrows it; esc clears what's typed, then goes back", async () => {

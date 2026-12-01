@@ -168,13 +168,13 @@ const listedOf = (rows: readonly LandingRow[], repos: RepoPick[]): Listed[] =>
  * What the page shows: the changes, or, on a view of their own, the treks whose work is done, the
  * other pull requests, or the other branches.
  */
-type View = "changes" | "done" | "pulls" | "branches"
+type View = "changes" | "done" | "pulls"
 
 /** What a view is narrowed to: what's typed, and how many of its rows hold it. */
 type Narrowed = Readonly<{ query: string; shown: number; of: number }>
 
 /** How many each view besides the changes lists, for the keys that open them. */
-type Besides = Readonly<{ done: number; pulls: number; branches: number }>
+type Besides = Readonly<{ done: number; pulls: number }>
 
 // A key that opens a view, while it has something to list: "p: 28 pull requests".
 const viewKey = (key: string, n: number, one: string, many: string): KeyHint[] =>
@@ -184,7 +184,6 @@ const viewKey = (key: string, n: number, one: string, many: string): KeyHint[] =
 const pageHints = (besides: Besides): KeyHint[] => [
   { key: "a", does: "add repos" },
   ...viewKey("p", besides.pulls, "pull request", "pull requests"),
-  ...viewKey("B", besides.branches, "branch", "branches"),
   ...viewKey("d", besides.done, "done trek", "done treks"),
   HELP_HINT,
 ]
@@ -261,7 +260,6 @@ const PAGE_GROUPS: readonly KeyGroup[] = [
     title: "screens",
     keys: [
       { key: "p", does: "the other pull requests" },
-      { key: "B", does: "the other branches" },
       { key: "d", does: "the treks whose work is done" },
       { key: "S", does: "settings" },
     ],
@@ -320,19 +318,8 @@ function useFollowed(item: LandingRow | undefined, follow: (key: string | undefi
  */
 export function Landing(props: Props) {
   const { width, height } = useTerminalDimensions()
-  const {
-    settled,
-    statuses,
-    follow,
-    builtAt,
-    branches,
-    rows,
-    otherPulls,
-    otherBranches,
-    done,
-    nearby,
-    note,
-  } = useRows(props)
+  const { settled, statuses, follow, builtAt, branches, rows, otherPulls, done, nearby, note } =
+    useRows(props)
   const [ticked, setTicked] = useState<Ticked>(new Map())
   // a view of its own shown in the changes' place
   const [view, setView] = useState<View>("changes")
@@ -350,10 +337,9 @@ export function Landing(props: Props) {
     changes: rows,
     done,
     pulls: otherPulls,
-    branches: otherBranches,
   }
   const items = view === "changes" ? rows : narrowedTo(lists[view], query)
-  const besides = { done: done.length, pulls: otherPulls.length, branches: otherBranches.length }
+  const besides = { done: done.length, pulls: otherPulls.length }
   const selected = selectedIndex(items, chosen, rowKey)
   const item = items[selected]
   useFollowed(item, follow)
@@ -404,7 +390,6 @@ export function Landing(props: Props) {
   const pageActions = new Map([
     ["return", enter],
     ["p", () => otherPulls.length > 0 && show("pulls")],
-    ["B", () => otherBranches.length > 0 && show("branches")],
     ["d", () => done.length > 0 && show("done")],
     ["a", sheet.show],
     ["S", props.onSettings],
@@ -509,7 +494,6 @@ function Reading() {
 const VIEW_TITLES: Readonly<Record<Exclude<View, "changes">, string>> = {
   done: "done treks",
   pulls: "pull requests",
-  branches: "branches",
 }
 
 // A view's title, and once something's typed, how many of its rows hold it and what it is:

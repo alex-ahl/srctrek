@@ -4,7 +4,7 @@ import { SEPARATOR } from "../ui/separator"
 
 /** The groups the landing page's rows sit in, by the names on their rules, in their order. */
 export type LandingGroup =
-  "checked out" | "your branches" | "code as it is" | "pull requests" | "branches" | "done"
+  "checked out" | "your branches" | "code as it is" | "pull requests" | "done"
 
 /** A trek whose work has landed or gone, by its name and title, and how its work ended. */
 export type DoneTrek = Readonly<{ name: string; title: string; why: string }>
@@ -111,20 +111,6 @@ function branchesBeside(
 // The user's own branches listed with their work: the latest first, the first few.
 const yourBranches = (branches: readonly OtherBranch[]) =>
   branches.filter((branch) => branch.mine).slice(0, BRANCHES_SHOWN)
-
-/** The other branches, on a view of their own: others', and the user's past the first few. */
-export function otherBranchRows(
-  choices: BranchChoices | undefined,
-  pulls: readonly OpenPullRequest[],
-): LandingRow[] {
-  if (choices === undefined) {
-    return []
-  }
-
-  const branches = branchesBeside(choices, pulls)
-  const shown = new Set(yourBranches(branches).map((branch) => branch.name))
-  return branches.filter((branch) => !shown.has(branch.name)).map(branchRow("branches"))
-}
 
 /** Code as it is, with no change: opens on its ways in, where a trigger can be followed too. */
 const CODE_ROW: LandingRow = {

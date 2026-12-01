@@ -44,6 +44,8 @@
 - Parked: whether a failed build of a ready trek says so, rather than staying ready.
 - Parked: the landing page drawn at once from how it was last, then read again in place.
 - Parked: the "Start on" setting (DECISIONS 2026-11-25).
+- Parked: the landing page's view of the other branches, `B`, on the branch
+  `parked/landing-branches`.
 
 ## 2026-11-28 — Evals in one script, a trek's text as it reads, polish
 
