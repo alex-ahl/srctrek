@@ -11,6 +11,7 @@ These describe the project as it is. Keep them true.
 - [HANDOFF.md](HANDOFF.md) — where things stand, dated.
 - [PROTOCOL.md](PROTOCOL.md) — how editor plugins talk to core.
 - [ROADMAP.md](ROADMAP.md) — what comes after version 1.
+- [TESTER-GUIDE.md](TESTER-GUIDE.md) — installing and trying a release, and where feedback goes.
 
 ## History
 

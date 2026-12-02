@@ -28,8 +28,14 @@
 - Code as it is shows its ways in by their whole names where there's room, and says
   `finding its ways in` while it does.
 - The READMEs leave the stepping keys to `?`; the packages' READMEs are current.
+- `trek upgrade [version]` moves `trek` to the newest release, or the one named: the newest that
+  isn't a pre-release, else the newest pre-release. It checks the build against the release's
+  SHA256SUMS, replaces the running binary, and installs the release's srctrek.vsix with each VS
+  Code command-line tool on the PATH. From a checkout it refuses.
+- The tester guide, `docs/TESTER-GUIDE.md`: installing a release, `trek upgrade`, setting the agent
+  up, a first trek, VS Code, the rough edges, and feedback as GitHub issues.
 
-**Rough edges**, for the tester guide:
+**Rough edges**, in the tester guide (`docs/TESTER-GUIDE.md`):
 
 - Before its ways in are found, code as it is says `Code as it is in shop` twice.
 - A failed build's message shows the agent's Markdown as typed, `**Cause:**`.
@@ -39,8 +45,7 @@
 **Next**
 
 - Milestone 8:
-  - The tester guide, with the rough edges, and where feedback goes.
-  - The VS Code extension's .vsix package in the release.
+  - The VS Code extension's srctrek.vsix in the release, for `trek upgrade` to install it.
   - VS Code's checks on the host: `bun editors/vscode/test/run-in-vscode.ts`.
   - `v0.1.0-rc.1` tagged, then installed with `SRCTREK_VERSION=0.1.0-rc.1`, and the Linux
     binaries run from it.
