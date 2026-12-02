@@ -2,7 +2,7 @@
 
 // True once a release carries the binaries the install script downloads; until then the page
 // says the install is coming instead of showing a command that fails.
-export const RELEASED = false
+export const RELEASED = true
 
 // True once the site is finished; until then search engines are asked to leave it out.
 export const INDEXED = false

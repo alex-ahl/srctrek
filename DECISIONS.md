@@ -9,6 +9,9 @@ extension: `trek --version` prints it, `trek mcp` and `trek serve` report it, an
 A build from a checkout is `0.0.0`. Replaces "The version trek reports isn't stamped from the tag
 yet" from "Releases are cut by pushing a tag".
 
+The install script, given no version, installs what `trek upgrade` would: the newest release
+that isn't a pre-release, else the newest pre-release. Replaces its following `releases/latest`.
+
 Testers report against a release, and a report has to say which one; without the stamp, every
 release's `trek` and extension called themselves `0.0.0`. The tag is already the one place a
 version is written, so nothing else needs bumping.

@@ -32,8 +32,7 @@ curl -fsSL https://srctrek.dev/install | sh
 
 On macOS with Apple silicon, and on Linux. Needs git, `gh` for pull requests, and a coding agent
 that uses MCP servers. `trek upgrade` moves to the newest release, and installs the VS Code
-extension. Until the first release, install a release candidate as the
-[tester guide](docs/TESTER-GUIDE.md) says.
+extension.
 
 ## Getting started
 

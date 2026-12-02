@@ -1,7 +1,8 @@
 #!/bin/sh
 # Installs trek: curl -fsSL https://srctrek.dev/install | sh
 #
-#   SRCTREK_VERSION      a release such as 0.1.0 (default: the latest)
+#   SRCTREK_VERSION      a release such as 0.1.0 (default: the newest release, else the newest
+#                        release candidate, as trek upgrade chooses)
 #   SRCTREK_INSTALL_DIR  where trek goes (default: ~/.local/bin)
 #
 # The whole script is one function, called on the last line, so a download cut short runs nothing.
@@ -9,6 +10,7 @@
 set -eu
 
 REPO_URL="https://github.com/alex-ahl/srctrek"
+RELEASES_API="https://api.github.com/repos/alex-ahl/srctrek/releases?per_page=30"
 
 fail() {
   echo "srctrek: $1" >&2
@@ -36,12 +38,32 @@ platform() {
   echo "$os-$arch"
 }
 
+# The tag of the newest release that isn't a pre-release, else of the newest pre-release, from
+# GitHub's list on stdin: newest first, each release's tag, draft, and prerelease on lines of
+# their own.
+chosen_tag() {
+  sed -nE 's/^ *"(tag_name|draft|prerelease)": "?([^",]*)"?,?$/\1 \2/p' |
+    awk '
+      $1 == "tag_name" { tag = $2 }
+      $1 == "draft" { draft = $2 }
+      $1 == "prerelease" && draft == "false" {
+        if ($2 == "false" && stable == "") stable = tag
+        if (newest == "") newest = tag
+      }
+      END { print (stable != "" ? stable : newest) }'
+}
+
 release_url() {
   if [ -n "${SRCTREK_VERSION:-}" ]; then
     echo "$REPO_URL/releases/download/v$SRCTREK_VERSION"
-  else
-    echo "$REPO_URL/releases/latest/download"
+    return
   fi
+
+  releases="$(curl -fsSL --proto '=https' --tlsv1.2 "$RELEASES_API")" ||
+    fail "couldn't list trek's releases: $RELEASES_API"
+  tag="$(echo "$releases" | chosen_tag)"
+  [ -n "$tag" ] || fail "no release of trek yet; build it from a checkout: $REPO_URL"
+  echo "$REPO_URL/releases/download/$tag"
 }
 
 download() {

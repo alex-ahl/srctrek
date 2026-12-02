@@ -7,7 +7,7 @@ in your terminal or VS Code. Nothing is run: the values along the way are predic
 ## Install
 
 ```sh
-curl -fsSL https://srctrek.dev/install | SRCTREK_VERSION=0.1.0-rc.1 sh
+curl -fsSL https://srctrek.dev/install | sh
 ```
 
 - Runs on macOS with Apple silicon, and on Linux, x64 or arm64.
