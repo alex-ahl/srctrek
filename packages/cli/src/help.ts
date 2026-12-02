@@ -17,7 +17,11 @@ A change
   --uncommitted               with the work not yet committed
 
   -h, --help, help            this help
+  --version                   the release this trek is
 `
+
+/** Whether trek's arguments ask for its version: --version anywhere. */
+export const asksForVersion = (args: readonly string[]) => args.includes("--version")
 
 /** Whether trek's arguments ask for its help: -h or --help anywhere, or help as the command. */
 export const asksForHelp = (args: readonly string[]) =>

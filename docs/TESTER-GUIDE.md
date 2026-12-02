@@ -71,7 +71,7 @@ your own path.
 
 Open an issue at <https://github.com/alex-ahl/srctrek/issues>, one per problem or idea:
 
-- the release you installed, and your OS;
+- what `trek --version` prints, and your OS;
 - what you ran and pressed, what you expected, and what happened;
 - a screenshot of the screen;
 - for a build that went wrong, its log: `l` on the change's screen.

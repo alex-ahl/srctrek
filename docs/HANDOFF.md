@@ -34,6 +34,8 @@
   Code command-line tool on the PATH. From a checkout it refuses.
 - A release carries srctrek.vsix beside the binaries, packaged by a job of its own and listed in
   SHA256SUMS.
+- A release stamps its tag's version into `trek` and the extension: `trek --version` prints it,
+  `0.0.0` from a checkout (DECISIONS 2026-12-02).
 - The tester guide, `docs/TESTER-GUIDE.md`: installing a release, `trek upgrade`, setting the agent
   up, a first trek, VS Code, the rough edges, and feedback as GitHub issues.
 

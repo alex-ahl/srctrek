@@ -2,6 +2,17 @@
 
 Newest first. Each entry: the decision, then why.
 
+## 2026-12-02 — A release stamps its version from its tag
+
+A release's build stamps the tag's version, without its `v`, into `trek` and into the VS Code
+extension: `trek --version` prints it, `trek mcp` and `trek serve` report it, and VS Code shows it.
+A build from a checkout is `0.0.0`. Replaces "The version trek reports isn't stamped from the tag
+yet" from "Releases are cut by pushing a tag".
+
+Testers report against a release, and a report has to say which one; without the stamp, every
+release's `trek` and extension called themselves `0.0.0`. The tag is already the one place a
+version is written, so nothing else needs bumping.
+
 ## 2026-11-25 — The landing page and a change's screen side by side
 
 Where the terminal is 110 columns or wider, the landing page lists the changes on the left, each

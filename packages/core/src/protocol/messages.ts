@@ -5,8 +5,11 @@ import type { TrekEntry } from "../treks/entries"
 /** The editor protocol's version; client and core must agree on it. */
 export const PROTOCOL_VERSION = 1
 
-// Pre-release: there are no version numbers yet.
-export const SRCTREK_VERSION = "0.0.0"
+// Stamped in by a release's build, `--define SRCTREK_RELEASE='"0.1.0"'`; absent from a checkout's.
+declare const SRCTREK_RELEASE: string | undefined
+
+/** The release this trek is, from its tag without the v; 0.0.0 for a build from a checkout. */
+export const SRCTREK_VERSION = typeof SRCTREK_RELEASE === "string" ? SRCTREK_RELEASE : "0.0.0"
 
 const nonEmpty = z.string().min(1)
 const none = z.object({}).strict().optional()

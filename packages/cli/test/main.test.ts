@@ -19,6 +19,14 @@ async function runTrek(
 }
 
 describe("trek", () => {
+  test("says which release it is, 0.0.0 from a checkout", async () => {
+    expect(await runTrek(await makeRepo(), ["--version"])).toEqual({
+      code: 0,
+      stdout: "trek 0.0.0\n",
+      stderr: "",
+    })
+  })
+
   test("says what's wrong with its arguments, and exits 1", async () => {
     const repo = await makeRepo()
 

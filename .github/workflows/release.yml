@@ -38,7 +38,10 @@ jobs:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
       # Native runners, not cross-compiling: the terminal's renderer is a native library per platform.
-      - run: bun build --compile packages/cli/src/main.ts --outfile dist/${{ matrix.asset }}
+      # The version trek reports is the tag's, v0.1.0-rc.1 stamped in as 0.1.0-rc.1.
+      - run: >-
+          bun build --compile --define "SRCTREK_RELEASE=\"${GITHUB_REF_NAME#v}\""
+          packages/cli/src/main.ts --outfile dist/${{ matrix.asset }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ matrix.asset }}

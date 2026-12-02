@@ -10,6 +10,7 @@ import {
   findsWaysIn,
   loadSettings,
   readChangeArguments,
+  SRCTREK_VERSION,
   startBuild,
   summarizeChange,
   trekStatus,
@@ -18,7 +19,7 @@ import {
 import { startMcpServer } from "@srctrek/mcp"
 import { startServe } from "@srctrek/serve"
 import { type OpenChange, startScreens } from "@srctrek/tui"
-import { HELP, asksForHelp } from "./help"
+import { HELP, asksForHelp, asksForVersion } from "./help"
 import { upgrade } from "./upgrade/upgrade"
 
 // The same repos as trek's args, followed from one trigger: --code="<trigger>" for --code.
@@ -98,6 +99,11 @@ async function upgradeTrek(version: string | undefined): Promise<void> {
 async function run(args: string[]): Promise<void> {
   if (asksForHelp(args)) {
     process.stdout.write(HELP)
+    return
+  }
+
+  if (asksForVersion(args)) {
+    console.log(`trek ${SRCTREK_VERSION}`)
     return
   }
 
