@@ -8,7 +8,7 @@ The `trek` binary's entry point.
 
 Does: read `trek`'s arguments and start the landing page, or the change's screen when the arguments
 name one, which works the change out through core; say what's wrong with arguments it can't read
-and exit 1.
+and exit 1; upgrade `trek` and its VS Code extension to a release (`trek upgrade`).
 
 Does not: hold trek logic or draw anything. Core resolves, front-ends draw.
 

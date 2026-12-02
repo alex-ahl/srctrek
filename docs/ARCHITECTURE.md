@@ -42,6 +42,9 @@ local repos / PR URLs ──► core (trek process) ◄──► mcp ◄──�
   its view. Holds no stepping logic of its own.
 - **cli** — the `trek` binary's entry point (`packages/cli/`): parses arguments, resolves
   repos and ranges through core, and starts a front-end. Front-ends never import each other.
+  `trek upgrade` replaces the binary with a release's build for the machine, and installs the
+  release's VS Code extension where VS Code is found, each checked against the release's
+  SHA256SUMS.
 - **GUI (later)** — a local web front-end served by the same binary (`trek --gui`), using
   the same core API and trek format.
 

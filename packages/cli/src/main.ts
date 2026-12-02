@@ -19,6 +19,7 @@ import { startMcpServer } from "@srctrek/mcp"
 import { startServe } from "@srctrek/serve"
 import { type OpenChange, startScreens } from "@srctrek/tui"
 import { HELP, asksForHelp } from "./help"
+import { upgrade } from "./upgrade/upgrade"
 
 // The same repos as trek's args, followed from one trigger: --code="<trigger>" for --code.
 function argsForTrigger(args: string[], trigger: string): string[] {
@@ -83,12 +84,25 @@ async function trek(args: string[]): Promise<void> {
   await startScreens(cwd, { kind: "change", choice: choiceOfArguments(args) }, settings, ways)
 }
 
-// "help", "mcp", or "serve" as the first word is the command: a folder by that name is given as
-// ./mcp, a branch as part of a range (main...mcp).
+// Only a built trek replaces itself: run with bun from a checkout, the running program is bun.
+async function upgradeTrek(version: string | undefined): Promise<void> {
+  if (!Bun.main.startsWith("/$bunfs/")) {
+    throw new Error("this trek runs from a checkout: pull and build it instead")
+  }
+
+  await upgrade(version)
+}
+
+// "help", "mcp", "serve", or "upgrade" as the first word is the command: a folder by that name is
+// given as ./mcp, a branch as part of a range (main...mcp).
 async function run(args: string[]): Promise<void> {
   if (asksForHelp(args)) {
     process.stdout.write(HELP)
     return
+  }
+
+  if (args[0] === "upgrade") {
+    return upgradeTrek(args[1])
   }
 
   if (args[0] === "serve") {

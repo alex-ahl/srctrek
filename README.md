@@ -131,7 +131,7 @@ terminal, `?` lists every key.
 
 - Asking through `trek serve`, with answers saved on the step.
 - `trek` without a checkout: `curl -fsSL https://srctrek.dev/install | sh`, once releases are
-  published.
+  published, and `trek upgrade` for the next one and the VS Code extension.
 
 Plans after version 1 are in `docs/ROADMAP.md`.
 

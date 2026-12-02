@@ -8,6 +8,7 @@ Usage
   trek --code="<trigger>"     the trek of one way in, in your words
   trek mcp                    the MCP server your agent builds treks through
   trek serve                  the server your editor's plugin starts
+  trek upgrade [version]      trek and its VS Code extension, to the newest release or version
 
 A change
   main...feature              a range in this repo
