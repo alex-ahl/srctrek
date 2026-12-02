@@ -103,6 +103,27 @@ test("lists the code's ways in, each with its trek's state and where it's found"
   )
 })
 
+test("names that start alike are shown whole where there's room, places lined up after them", async () => {
+  const alike: TrekStatus = {
+    kind: "triggers",
+    name: "web",
+    triggers: [
+      {
+        trigger: trigger("a customer pays with a new card", "src/main.ts", 11),
+        trek: { kind: "missing", name: "web-new-card" },
+      },
+      {
+        trigger: trigger("a customer pays with their saved card", "src/main.ts", 16),
+        trek: { kind: "missing", name: "web-saved-card" },
+      },
+    ],
+  }
+  const frame = await frameAfter(screen(alike), (_input, on) => on.shows("a customer"))
+
+  expect(frame).toMatch(/○ a customer pays with a new card {8}src\/main\.ts:11/)
+  expect(frame).toMatch(/○ a customer pays with their saved card {2}src\/main\.ts:16/)
+})
+
 test("enter on a way in with a trek steps it", async () => {
   const stepTrek = mock((_name: string) => undefined)
   await frameAfter(screen(found, { ways: { stepTrek } }), async (input, on) => {

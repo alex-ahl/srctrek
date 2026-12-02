@@ -25,10 +25,28 @@ export const wayRows = (ways: readonly TriggerTrek[]): WayRow[] => [
 /** A row's key, its trigger's name, which keeps it selected as the list is read again. */
 export const wayKey = (row: WayRow) => (row.kind === "way" ? row.way.trigger.name : "")
 
-// The name column, so where each is found lines up.
+// The name column's least width; it grows to the longest name where the line has room, so names
+// that start alike aren't cut to the same words.
 const NAME_WIDTH = 24
+// the marker and the state's symbol, before the name
+const LEAD = 4
 
-function WayLine({ row, selected, width }: { row: WayRow; selected: boolean; width: number }) {
+const whereOf = ({ evidence }: TriggerTrek["trigger"]) =>
+  `${evidence.file}:${String(evidence.line)}`
+
+// The name column, so where each is found lines up: as wide as the longest name and a gap, where
+// the longest place still fits beside it.
+function nameColumn(rows: readonly WayRow[], width: number): number {
+  const triggers = rows.flatMap((row) => (row.kind === "way" ? [row.way.trigger] : []))
+  const longest = (texts: readonly string[]) => Math.max(0, ...texts.map((text) => text.length))
+  const names = longest(triggers.map((trigger) => trigger.name)) + 2
+  const room = width - LEAD - longest(triggers.map(whereOf))
+
+  return Math.max(NAME_WIDTH, Math.min(names, room))
+}
+
+function WayLine(props: { row: WayRow; selected: boolean; width: number; nameWidth: number }) {
+  const { row, selected, width, nameWidth } = props
   const tones = useTones()
   const marker = selected ? "› " : "  "
   if (row.kind === "follow") {
@@ -37,13 +55,12 @@ function WayLine({ row, selected, width }: { row: WayRow; selected: boolean; wid
 
   const { trigger, trek } = row.way
   const { symbol, tone } = statusBlock(trek, false)
-  const where = `${trigger.evidence.file}:${String(trigger.evidence.line)}`
   return (
     <text fg={COLOUR.text}>
       {marker}
       <span fg={tones[tone]}>{`${symbol} `}</span>
-      {fit(trigger.name, NAME_WIDTH - 1).padEnd(NAME_WIDTH)}
-      <span fg={tones.dim}>{fit(where, width - NAME_WIDTH - 4)}</span>
+      {fit(trigger.name, nameWidth - 2).padEnd(nameWidth)}
+      <span fg={tones.dim}>{fit(whereOf(trigger), width - nameWidth - LEAD)}</span>
     </text>
   )
 }
@@ -51,10 +68,17 @@ function WayLine({ row, selected, width }: { row: WayRow; selected: boolean; wid
 /** The code's ways in, each with its trek's state and where it's found, the selected one marked. */
 export function WaysIn(props: { rows: readonly WayRow[]; selected: number; width: number }) {
   const { rows, selected, width } = props
+  const names = nameColumn(rows, width)
   return (
     <box flexDirection="column">
       {rows.map((row, i) => (
-        <WayLine key={wayKey(row)} row={row} selected={i === selected} width={width} />
+        <WayLine
+          key={wayKey(row)}
+          row={row}
+          selected={i === selected}
+          width={width}
+          nameWidth={names}
+        />
       ))}
     </box>
   )
