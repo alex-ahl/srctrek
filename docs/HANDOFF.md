@@ -31,7 +31,6 @@
 
 **Rough edges**, for the tester guide:
 
-- While a way in's trek builds, its list offers neither `x: stop` nor `l: builds`.
 - Before its ways in are found, code as it is says `Code as it is in shop` twice.
 - A failed build's message shows the agent's Markdown as typed, `**Cause:**`.
 - `:Trek` from the user's own Neovim needs a checkout of srctrek.
@@ -56,6 +55,8 @@
 - Parked: the "Start on" setting (DECISIONS 2026-11-25).
 - Parked: the landing page's view of the other branches, `B`, on the branch
   `parked/landing-branches`.
+- Parked: the code's ways in as rows of the landing page's list, under code as it is, each with
+  its trek's screen beside it, in place of their screen of their own.
 
 ## 2026-12-01 — The narration slid up under the code, and the route map to match
 
