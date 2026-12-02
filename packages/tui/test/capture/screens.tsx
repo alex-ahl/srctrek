@@ -375,7 +375,7 @@ const waysIn = (
   <WaysInScreen
     summary={codeSummary}
     ways={triggers}
-    actions={{ stepTrek: noop, buildTrigger: done, follow: noop }}
+    actions={{ stepTrek: noop, buildTrigger: done, stop: done, builds: noop, follow: noop }}
     find={done}
     run={noop}
     back={noop}

@@ -228,6 +228,8 @@ export function App(props: Props) {
           actions={{
             stepTrek: (name) => open({ kind: "stepping", name }),
             buildTrigger: change.buildTrigger ?? (() => Promise.resolve()),
+            stop: sources.stopBuild,
+            builds: (name) => open({ kind: "builds", name, change }),
             follow: (trigger) => preparing.openChoice({ kind: "code", trigger, ...repos }, false),
           }}
           find={change.build}

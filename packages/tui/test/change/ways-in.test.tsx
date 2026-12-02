@@ -25,7 +25,13 @@ const ACTIONS: ChangeActions = {
   back: noop,
 }
 
-const WAYS: WaysInActions = { stepTrek: noop, buildTrigger: done, follow: noop }
+const WAYS: WaysInActions = {
+  stepTrek: noop,
+  buildTrigger: done,
+  stop: done,
+  builds: noop,
+  follow: noop,
+}
 
 const NO_BUILD: BuildRead = {
   log: [],
@@ -99,7 +105,7 @@ test("lists the code's ways in, each with its trek's state and where it's found"
   expect(frame).toMatch(/○ +nightly reconcile +jobs\/reconcile\.ts:4/)
   expect(frame).toContain("follow a trigger…")
   expect(frame).toContain(
-    "↵: step its trek  ¦  b: build again  ¦  B: find ways in again  ¦  ?: keys",
+    "↵: step its trek  ¦  b: build again  ¦  l: builds  ¦  B: find ways in again  ¦  ?: keys",
   )
 })
 
@@ -129,6 +135,27 @@ test("while its ways in are found, the code as it is says so, not that it's buil
   const frame = await frameAfter(screen(finding), (_input, on) => on.shows("finding its ways in"))
 
   expect(frame).not.toContain("building")
+})
+
+test("x on a way in whose trek is building stops the build", async () => {
+  const building: TrekStatus = {
+    kind: "triggers",
+    name: "web",
+    triggers: [
+      {
+        trigger: trigger("POST /refunds", "routes/refunds.ts", 12),
+        trek: { kind: "building", name: "web-post-refunds", logTail: [] },
+      },
+    ],
+  }
+  const stop = mock((_name: string) => Promise.resolve())
+  const frame = await frameAfter(screen(building, { ways: { stop } }), async (input, on) => {
+    await on.shows("x: stop  ¦  l: builds")
+    input.pressKey("x")
+  })
+
+  expect(stop).toHaveBeenCalledWith("web-post-refunds")
+  expect(frame).toContain("B: find ways in again")
 })
 
 test("enter on a way in with a trek steps it", async () => {

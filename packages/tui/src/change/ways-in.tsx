@@ -6,10 +6,15 @@ import { COLOUR, useTones } from "../ui/theme"
 import { type Ask, BUILD_VERBS, canStep } from "./keys"
 import { statusBlock } from "./status-block"
 
-/** What the code's ways in offer: step one's trek, build it, or follow a trigger the user names. */
+/**
+ * What the code's ways in offer: step one's trek, build it, stop its build, read its builds, or
+ * follow a trigger the user names.
+ */
 export type WaysInActions = Readonly<{
   stepTrek: (name: string) => void
   buildTrigger: (trigger: string) => Promise<void>
+  stop: (name: string) => Promise<void>
+  builds: (name: string) => void
   follow: (trigger: string) => void
 }>
 
@@ -110,8 +115,18 @@ function rowHints({ row, find }: WaysContext): KeyHint[] {
   return [
     ...(trek !== undefined && canStep(trek) ? [{ key: "enter", does: "step its trek" }] : []),
     ...(verb === undefined || find === undefined ? [] : [{ key: "b", does: verb }]),
+    ...(trek === undefined ? [] : buildHints(trek)),
   ]
 }
+
+// A trek with builds to read: any but one never built, or with nothing to trek.
+const wasBuilt = (trek: TriggerTrek["trek"]) => trek.kind !== "missing" && trek.kind !== "empty"
+
+// What acts on a way in's builds: stop the one running, read them all.
+const buildHints = (trek: TriggerTrek["trek"]): KeyHint[] => [
+  ...(trek.kind === "building" ? [{ key: "x", does: "stop" }] : []),
+  ...(wasBuilt(trek) ? [{ key: "l", does: "builds" }] : []),
+]
 
 const findHints = ({ find }: WaysContext): KeyHint[] =>
   find === undefined ? [] : [{ key: "B", does: "find ways in again" }]
@@ -155,10 +170,13 @@ function buildKey({ row, actions, find, run }: WaysContext) {
 
 /** What the ways in's keys do; moving the selection is the screen's. */
 export function waysKeys(context: WaysContext): ReadonlyMap<string, () => void> {
-  const { find, run } = context
+  const { row, actions, find, run } = context
+  const trek = row?.kind === "way" ? row.way.trek : undefined
   return new Map([
     ["return", () => enterKey(context)],
     ["b", () => buildKey(context)],
+    ["x", () => trek?.kind === "building" && run(actions.stop(trek.name))],
+    ["l", () => trek !== undefined && wasBuilt(trek) && actions.builds(trek.name)],
     ["B", () => find !== undefined && run(find())],
   ])
 }
