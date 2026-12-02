@@ -57,6 +57,10 @@ function missingBlock(canBuild: boolean, open: Opened): StatusBlock {
 
 const FINDING: StateLabel = { ...STATE_LABELS.building, state: "finding its ways in" }
 
+/** What a build running for `open` is doing: finding the code's ways in, or building a trek. */
+export const buildingLabel = (open: Opened): StateLabel =>
+  findsWaysIn(open) ? FINDING : STATE_LABELS.building
+
 function buildBlock(
   status: Of<"building" | "failed">,
   canBuild: boolean,
@@ -66,7 +70,7 @@ function buildBlock(
   if (status.kind === "building") {
     // the build view has the detail; here it's enough that it's going
     return {
-      ...(findsWaysIn(open) ? FINDING : STATE_LABELS.building),
+      ...buildingLabel(open),
       details: [],
     }
   }

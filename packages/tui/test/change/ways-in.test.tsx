@@ -124,6 +124,13 @@ test("names that start alike are shown whole where there's room, places lined up
   expect(frame).toMatch(/○ a customer pays with their saved card {2}src\/main\.ts:16/)
 })
 
+test("while its ways in are found, the code as it is says so, not that it's building", async () => {
+  const finding: TrekStatus = { kind: "building", name: "web-code", logTail: [] }
+  const frame = await frameAfter(screen(finding), (_input, on) => on.shows("finding its ways in"))
+
+  expect(frame).not.toContain("building")
+})
+
 test("enter on a way in with a trek steps it", async () => {
   const stepTrek = mock((_name: string) => undefined)
   await frameAfter(screen(found, { ways: { stepTrek } }), async (input, on) => {

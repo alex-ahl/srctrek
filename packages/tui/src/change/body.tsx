@@ -17,7 +17,7 @@ import { useEffect, useState } from "react"
 import { Building } from "./building"
 import { ChangeHeading } from "./line"
 import { TrekPreview } from "./preview"
-import { type Opened, statusBlock } from "./status-block"
+import { type Opened, buildingLabel, statusBlock } from "./status-block"
 
 // What's said of a saved trek beside its state, dimmed: when it was built and how many stops it
 // has, "built 2h ago  ¦  14 stops"; nothing for one not built yet.
@@ -156,7 +156,12 @@ export function ChangeBody({
         </box>
       )}
       {status.kind === "building" ? (
-        <Building name={status.name} read={readBuild} width={width} />
+        <Building
+          name={status.name}
+          label={buildingLabel(openedOf(summary))}
+          read={readBuild}
+          width={width}
+        />
       ) : (
         <StateBlock
           status={status}
