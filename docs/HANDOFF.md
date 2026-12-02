@@ -44,7 +44,7 @@
 - `v0.1.0-rc.1` is published: the three binaries, srctrek.vsix, and SHA256SUMS. On macOS it installs
   with the plain install line, says `trek 0.1.0-rc.1`, and `trek upgrade` finds it current.
   `v0.1.0-rc.2` followed, and `trek upgrade` moves rc.1 to it. On Linux, arm64 and x64, in a
-  container, rc.2 installs, upgrades, and draws the landing page.
+  container, rc.2 installs, upgrades, and draws the landing page. VS Code's checks pass on the host.
 - The tester guide, `docs/TESTER-GUIDE.md`: installing a release, `trek upgrade`, setting the agent
   up, a first trek, VS Code, the rough edges, and feedback as GitHub issues.
 
@@ -58,7 +58,6 @@
 **Next**
 
 - Milestone 8:
-  - VS Code's checks on the host: `bun editors/vscode/test/run-in-vscode.ts`.
   - The name checked before going public.
   - The first testers given the tester guide; their issues read and sorted.
   - Then `v0.1.0`.
