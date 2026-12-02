@@ -13,6 +13,7 @@ import saveAs from "../../prompts/save_as.md" with { type: "text" }
 import updateAs from "../../prompts/update_as.md" with { type: "text" }
 import agentSaved from "../../prompts/answers/agent_saved.md" with { type: "text" }
 import agentUnsaved from "../../prompts/answers/agent_unsaved.md" with { type: "text" }
+import agentNoTools from "../../prompts/answers/agent_no_tools.md" with { type: "text" }
 import setAgentCommand from "../../prompts/tools/set_agent_command.md" with { type: "text" }
 import setupRequest from "../../prompts/setup_request.md" with { type: "text" }
 import serverInstructions from "../../prompts/server_instructions.md" with { type: "text" }
@@ -69,13 +70,16 @@ export const SET_AGENT_COMMAND = setAgentCommand.trim()
  */
 export const SETUP_REQUEST = setupRequest.trim()
 
-/** What the agent is told once its command is saved; `overridden` when SRCTREK_AGENT wins. */
-export function agentSavedAnswer(path: string, overridden: boolean): string {
+/**
+ * What the agent is told once its command is saved; `tools` whether srctrek's tools started with
+ * it, `overridden` when SRCTREK_AGENT wins.
+ */
+export function agentSavedAnswer(path: string, tools: boolean, overridden: boolean): string {
   const note = overridden
     ? " SRCTREK_AGENT is set in trek's environment, though, and overrides the saved command."
     : ""
 
-  return fill(agentSaved, { path, overridden: note })
+  return fill(agentSaved, { path, tools: tools ? "" : ` ${agentNoTools.trim()}`, overridden: note })
 }
 
 /** What the agent is told when its command didn't start and answer. */

@@ -17,13 +17,26 @@ async function serverWithSettings() {
   return { server: client, settings: join(config, "srctrek", "settings.json") }
 }
 
+// What trek mcp, started by the agent, writes to the log it's given.
+const TOOLS_UP = `echo "trek: srctrek's tools started" >> "$SRCTREK_BUILD_LOG"`
+
 describe("set_agent_command", () => {
-  test("saves a command that starts and answers", async () => {
+  test("saves a command that starts and answers with srctrek's tools", async () => {
+    const { server, settings } = await serverWithSettings()
+    const command = `${TOOLS_UP}; test -n`
+    const answer = await server.call("set_agent_command", { command })
+
+    expect(answer.isError).toBe(false)
+    expect(answer.text).toContain("it started and answered. trek runs it")
+    expect(JSON.parse(await readFile(settings, "utf8"))).toEqual({ agent: command })
+  })
+
+  test("saves a command that answers without srctrek's tools, and says builds would fail", async () => {
     const { server, settings } = await serverWithSettings()
     const answer = await server.call("set_agent_command", { command: "test -n" })
 
     expect(answer.isError).toBe(false)
-    expect(answer.text).toContain("it started and answered")
+    expect(answer.text).toContain("srctrek's tools didn't start with it")
     expect(JSON.parse(await readFile(settings, "utf8"))).toEqual({ agent: "test -n" })
   })
 

@@ -1,9 +1,16 @@
 import { describe, expect, test } from "bun:test"
 import { checkAgent } from "../../../src/index"
 
+// What trek mcp, started by the agent, writes to the log it's given.
+const TOOLS_UP = `echo "trek: srctrek's tools started" >> "$SRCTREK_BUILD_LOG"`
+
 describe("checkAgent", () => {
   test("works when the command starts and exits cleanly, with the instruction as its last argument", async () => {
-    expect(await checkAgent("test -n")).toEqual({ ok: true })
+    expect(await checkAgent("test -n")).toEqual({ ok: true, tools: false })
+  })
+
+  test("sees srctrek's tools start with the agent, as trek mcp says in the log it's given", async () => {
+    expect(await checkAgent(`${TOOLS_UP}; test -n`)).toEqual({ ok: true, tools: true })
   })
 
   test("says what a failing command printed last", async () => {

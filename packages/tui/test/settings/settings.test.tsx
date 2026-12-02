@@ -119,14 +119,36 @@ test("enter on the agent asks for its command, saves it, and says whether it wor
       await input.typeText("true")
       input.pressEnter()
       // the check runs the command, which takes a moment even for true
-      await on.shows("✓ the command starts and answers")
+      await on.shows("! it starts and answers, but without srctrek's tools")
     },
     110,
     32,
   )
 
   expect(change).toHaveBeenCalledWith("agent", "true")
-  expect(frame).toContain("✓ the command starts and answers")
+  expect(frame).toContain("register trek mcp with it")
+})
+
+test("a command whose agent starts srctrek's tools works", async () => {
+  const command = `echo "trek: srctrek's tools started" >> "$SRCTREK_BUILD_LOG"; true`
+  const frame = await frameAfter(
+    app({}, () => undefined),
+    async (input, on) => {
+      input.pressKey("S", { shift: true })
+      await on.drawn()
+      input.pressKey("j")
+      await on.drawn()
+      input.pressEnter()
+      await on.drawn()
+      await input.typeText(command)
+      input.pressEnter()
+      await on.shows("✓ the command starts and answers")
+    },
+    110,
+    32,
+  )
+
+  expect(frame).not.toContain("without srctrek's tools")
 })
 
 test("the agent's prompt says what to type", async () => {

@@ -1,4 +1,4 @@
-import { SERVER_INSTRUCTIONS, SRCTREK_VERSION } from "@srctrek/core"
+import { SERVER_INSTRUCTIONS, SRCTREK_VERSION, TOOLS_STARTED } from "@srctrek/core"
 import { McpServer } from "@modelcontextprotocol/server"
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio"
 import { registerPrompts } from "./prompts"
@@ -16,6 +16,7 @@ export async function startMcpServer(cwd: string): Promise<void> {
   )
   const cell = { session: newSession(cwd) }
   const report = reportFor()
+  await report(TOOLS_STARTED)
   registerReadTools(server, cell, report)
   registerBuildTools(server, cell, report, recordDraftFor())
   registerSetupTools(server)

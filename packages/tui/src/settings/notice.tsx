@@ -14,6 +14,7 @@ export type Notice = Readonly<
 
 const CHECKING = "checking that the command starts and answers…"
 const WORKS = "✓ the command starts and answers"
+const NO_TOOLS = "! it starts and answers, but without srctrek's tools: register trek mcp with it"
 const COPIED = "✓ Copied. Send it in your agent's chat; its command shows up here once saved."
 const SAVED = "✓ your agent saved its command; it starts and answers"
 const UNCOPIED = "Your terminal didn't take the copy: select the text above to copy it."
@@ -28,10 +29,14 @@ export function NoticeLine({ notice }: { notice: Notice }) {
 
   if (notice.kind === "checked") {
     const { check } = notice
-    return check.ok ? (
+    if (!check.ok) {
+      return <text fg={tones.bad}>{`✕ ${check.problem}`}</text>
+    }
+
+    return check.tools ? (
       <text fg={tones.good}>{WORKS}</text>
     ) : (
-      <text fg={tones.bad}>{`✕ ${check.problem}`}</text>
+      <text fg={tones.warn}>{NO_TOOLS}</text>
     )
   }
 

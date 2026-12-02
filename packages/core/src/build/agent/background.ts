@@ -17,6 +17,9 @@ export const BUILD_LOG_ENV = "SRCTREK_BUILD_LOG"
 /** How trek mcp's lines in a build log start, telling them from the agent's own output. */
 export const BUILD_LOG_PREFIX = "trek: "
 
+/** What trek mcp writes to the log as it starts, so a check of the agent sees its tools came up. */
+export const TOOLS_STARTED = "srctrek's tools started"
+
 /** Where a background build stands: running, saved its trek, or ended without one. */
 export type BuildState = "building" | "done" | "failed"
 

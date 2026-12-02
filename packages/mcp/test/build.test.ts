@@ -159,6 +159,7 @@ describe("building a trek over trek mcp", () => {
 
     const lines = (await Bun.file(log).text()).split("\n")
     expect(lines.slice(0, -2)).toEqual([
+      "trek: srctrek's tools started",
       `trek: opened ${repo}`,
       `trek: trek_guide → ${guide.text.length} chars`,
       `trek: read_file ${repo} src/app.ts 1–1 → ${read.text.length} chars`,

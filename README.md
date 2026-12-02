@@ -107,9 +107,9 @@ Open settings (`S` on the landing page), choose Agent, and press `y`: it copies 
 into your agent's chat, and your agent saves its own command. Or type the command there with
 `enter`, including whatever it needs to use srctrek's tools without asking and, if it has one,
 the option that ends its output with a JSON summary of its run; settings checks that it starts
-and answers and keeps it in `~/.config/srctrek/settings.json`. `SRCTREK_AGENT`, when set,
-overrides the file. The instruction is appended as the last argument, so an option that
-takes a list of values goes before the one that reads the prompt.
+and answers with srctrek's tools, and keeps it in `~/.config/srctrek/settings.json`.
+`SRCTREK_AGENT`, when set, overrides the file. The instruction is appended as the last argument,
+so an option that takes a list of values goes before the one that reads the prompt.
 
 `b` on a change's screen builds; turn on Build automatically in settings to start a build
 whenever a change has none. A change with no commits gets no trek, and its screen says so instead

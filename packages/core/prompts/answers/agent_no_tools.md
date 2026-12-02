@@ -1,0 +1,1 @@
+srctrek's tools didn't start with it, though, so the treks it builds would fail: the command must run you with `trek mcp` registered as an MCP server. Fix the command, or tell the user how to register `trek mcp` with you, then call set_agent_command again.

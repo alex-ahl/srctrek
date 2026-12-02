@@ -183,6 +183,7 @@ export { trekStates, type TrekState } from "./build/status/trek-state"
 export {
   BUILD_LOG_ENV,
   BUILD_LOG_PREFIX,
+  TOOLS_STARTED,
   buildLogTail,
   buildSavedTrek,
   buildState,

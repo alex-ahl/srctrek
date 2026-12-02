@@ -39,7 +39,12 @@ export function registerSetupTools(server: McpServer): void {
       const overridden = agentSetting(await loadSettings()).source === "environment"
 
       return {
-        content: [{ type: "text" as const, text: agentSavedAnswer(settingsPath(), overridden) }],
+        content: [
+          {
+            type: "text" as const,
+            text: agentSavedAnswer(settingsPath(), check.tools, overridden),
+          },
+        ],
       }
     },
   )
