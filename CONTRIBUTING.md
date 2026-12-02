@@ -9,7 +9,8 @@ Open an issue first for anything beyond a small fix, so the change can be agreed
 built.
 
 - Bun >= 1.3.14: `bun install`, then `bun run check` passes (typecheck, lint, format, tests,
-  docs).
+  docs). `bun run build` builds `dist/trek` from the checkout, and `bun scripts/showcase-repo.ts`
+  makes a small repo with a saved trek to step. `bun run build` builds `dist/trek` from the checkout.
 - One logical change per commit, with a Conventional Commits message.
 - The project's rules are in [AGENTS.md](AGENTS.md); its design in [docs/](docs/README.md).
 

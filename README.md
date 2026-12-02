@@ -7,139 +7,41 @@
 <p align="center">
   <a href="https://github.com/alex-ahl/srctrek/actions/workflows/ci.yml"><img src="https://github.com/alex-ahl/srctrek/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/status-pre--release-f5a623?style=flat-square" alt="Status: pre-release">
-  <img src="https://img.shields.io/badge/runs%20on-Bun-0d1640?style=flat-square&logo=bun&logoColor=white" alt="Runs on Bun">
-  <img src="https://img.shields.io/badge/TypeScript-strict-1c2f7a?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript, strict">
-  <img src="https://img.shields.io/badge/editor-Neovim-36c6f4?style=flat-square&logo=neovim&logoColor=white" alt="Editor: Neovim">
-  <img src="https://img.shields.io/badge/editor-VS%20Code-5ff0c0?style=flat-square" alt="Editor: VS Code">
-  <img src="https://img.shields.io/badge/MCP-trek%20mcp-6b7cff?style=flat-square" alt="MCP server: trek mcp">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-36c6f4?style=flat-square" alt="License: MIT"></a>
 </p>
 
-A debugger session for code you haven't run. `trek` takes a change — a git range or pull
-requests, across one or more repos — and follows one example scenario from its trigger to
-its outcome in execution order, in the terminal or your editor: step over, step into, step
-out, with a call stack.
+Walk through a change in the order it runs. `trek` follows one example through a change, from
+what starts it to what comes out, and steps you through it stop by stop, in your terminal or VS
+Code. It reads code from git and runs nothing: the values along the way are predicted, and marked
+so.
 
-Reads code from git, local or remote, and runs nothing. Works with any agent; steps through
-treks in the terminal, in Neovim, and in VS Code and its forks.
+- **Any change:** your branch, a range across repos, a pull request, or the code as it is.
+- **Built by your agent:** your coding agent builds each trek through `trek mcp`, citing the code
+  for every step.
+- **Stepped where you work:** in the terminal, or in VS Code and its forks.
 
-> **Status:** pre-release, running from a checkout. Your agent builds treks of a change or of
-> code as it is through `trek mcp`; `trek` lists them, builds the missing one, and steps a trek
-> in the terminal or Neovim; the VS Code extension lists and steps them too. See
-> `docs/HANDOFF.md`.
-
-## Try it today
-
-Requires Bun. Neovim or VS Code, to step in an editor.
+## Install
 
 ```sh
-bun install                     # in this checkout
-bun run build                   # builds dist/trek; put it on your PATH as trek
-trek                            # then, in the repo whose change you want to trek
+curl -fsSL https://srctrek.dev/install | sh
 ```
 
-Run it in a git repo with a `main` or `master` branch (or `origin/HEAD` set); `trek --help` lists
-what it takes:
+On macOS with Apple silicon, and on Linux. `trek upgrade` moves to the newest release and installs
+the VS Code extension. Until the first release, install a release candidate as the
+[tester guide](docs/TESTER-GUIDE.md) says.
 
-- `trek` opens the landing page: your branch and its uncommitted work, your pull requests and
-  those waiting on your review, your branches, and the code as it is. Each shows its trek's
-  state. `p` shows the other pull requests, and `d` the treks whose work is done; typing narrows
-  them. `a` opens the repos beside this one, and `space` adds one to go along with the change.
-- `trek main...HEAD ../gateway` names the ranges and repos, and opens that change's screen;
-  `--uncommitted` includes work not yet committed. A mistake in how the arguments are written
-  stops `trek` with a message; a change that can't be opened, such as a pull request trek can't
-  fetch, says why on its screen.
-- `trek --code` opens the code as it is: `b` has your agent find its ways in (routes, commands,
-  handlers, jobs), each listed with its trek; `trek --code="a refund request"` opens that
-  trigger's trek.
+## Getting started
 
-A change's screen shows the change and how big it is, and its trek's state. From 110 columns, it
-sits beside the landing page's list, showing the selected change; narrower, `enter` opens it. With
-no trek yet, `b` has your agent build one in the background, and the screen shows its steps as
-they arrive; `l` opens the build view. Once there's a trek, the screen shows its overview, and
-`enter` steps it. While `trek` is open, it follows new commits and branch switches.
-
-| Key       | Action                                        |
-| --------- | --------------------------------------------- |
-| `↑` / `↓` | Choose a row (also `k`/`j`)                   |
-| `enter`   | Open the change, or step or build its trek    |
-| `b`       | Build, update, or build again the trek        |
-| `B`       | On code as it is, find its ways in again      |
-| `a`       | Add repos                                     |
-| `p`       | Other pull requests, on the landing page      |
-| `d`       | Treks whose work is done, on the landing page |
-| `y`       | Add a repo your agent proposed                |
-| `x`       | Stop a build, or dismiss a proposed repo      |
-| `l`       | The trek's builds, and each one's log         |
-| `S`       | Settings                                      |
-| `?`       | Every key                                     |
-| `esc`     | Back                                          |
-| `q`       | Quit, on the landing page                     |
-
-Each footer shows the keys for what's selected; `?` lists them all.
-
-On a change's screen, `enter` steps its trek in the terminal, or in the editor you picked in
-settings; the other place is one key away (`e` for the editor, `n` for the terminal).
-
-To see a trek before building one of your own, `bun scripts/showcase-repo.ts` makes a small repo
-with a saved trek, "pay", that uses everything an editor shows, and prints its path to open.
-
-## Building a trek from your agent
-
-Register `trek mcp` with your agent as a stdio MCP server, run in the repo you work in: with
-your agent's own command for adding an MCP server, or in its MCP config:
+Register `trek mcp` with your agent as an MCP server:
 
 ```json
 { "mcpServers": { "srctrek": { "command": "trek", "args": ["mcp"] } } }
 ```
 
-Restart or reconnect your agent so it sees srctrek's tools. Then ask in plain words:
+Then run `trek` in a repo.
 
-> Build a trek of this branch.
+## More
 
-Name a different change the way you'd give it to `trek`: `main...feature`,
-`../api main...feature`, a pull request URL, or `--uncommitted` for work not yet committed. The
-agent reads the change at its exact revisions, builds the trek, and saves it to the
-.srctrek/treks folder, where `trek` shows it on its change's screen.
-
-To have `trek` build treks itself, it needs the command that runs your agent without a chat.
-Open settings (`S` on the landing page), choose Agent, and press `y`: it copies a request to paste
-into your agent's chat, and your agent saves its own command. Or type the command there with
-`enter`, including whatever it needs to use srctrek's tools without asking and, if it has one,
-the option that ends its output with a JSON summary of its run; settings checks that it starts
-and answers with srctrek's tools, and keeps it in `~/.config/srctrek/settings.json`.
-`SRCTREK_AGENT`, when set, overrides the file. The instruction is appended as the last argument,
-so an option that takes a list of values goes before the one that reads the prompt.
-
-`b` on a change's screen builds; turn on Build automatically in settings to start a build
-whenever a change has none. A change with no commits gets no trek, and its screen says so instead
-of building. Agents that show MCP prompts as commands also offer `build_trek`.
-
-## Step through a trek
-
-- **Terminal:** `enter` on a change's screen, or `n` once you picked an editor.
-- **Neovim:** `enter` on a change's screen once you picked Neovim, else `e`; or `:Trek <name>` from
-  your own Neovim. See [editors/nvim](editors/nvim/README.md).
-- **VS Code and its forks:** install the extension, then open a trek from the srctrek sidebar.
-  See [editors/vscode](editors/vscode/README.md).
-
-All three step the same way: next and previous in execution order, step over, into, and out, with
-the narration and call stack for each stop and the trek's predicted values in the code. In the
-terminal, `?` lists every key.
-
-## Where it's going
-
-- Asking through `trek serve`, with answers saved on the step.
-- `trek` without a checkout: `curl -fsSL https://srctrek.dev/install | sh`, once releases are
-  published, and `trek upgrade` for the next one and the VS Code extension.
-
-Plans after version 1 are in `docs/ROADMAP.md`.
-
-## Contributing
-
-Issues and ideas are welcome; srctrek is pre-release, with no promise of support or timelines.
-Pull requests: see [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## License
-
-MIT, see [LICENSE](LICENSE).
+- [Tester guide](docs/TESTER-GUIDE.md): installing a release candidate, and where feedback goes.
+- [Docs](docs/README.md): the product, its design, and its architecture.
+- [Contributing](CONTRIBUTING.md), and the [MIT license](LICENSE).

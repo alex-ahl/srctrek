@@ -14,7 +14,7 @@ big features in codebases they don't know.
 
 ## What it is
 
-A debugger session for code you haven't run. `trek` takes a change — a git range or pull
+Walk through a change in the order it runs. `trek` takes a change — a git range or pull
 requests, across one or more repos — picks one concrete example scenario, and follows it
 from its trigger (a request, an event, a cron job, a command) to its outcome (a response,
 a write, an emitted event) in execution order.
