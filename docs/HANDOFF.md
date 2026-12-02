@@ -36,6 +36,14 @@
   SHA256SUMS.
 - A release stamps its tag's version into `trek` and the extension: `trek --version` prints it,
   `0.0.0` from a checkout (DECISIONS 2026-12-02).
+- The install script, given no version, installs what `trek upgrade` would: the newest release, else
+  the newest release candidate.
+- The README says what trek is for, shows a stop of the showcase trek, and gives the install line;
+  srctrek.dev shows trek as it is now, a picture for each of How it works' steps, and the install
+  command. `scripts/screenshots.sh` takes every picture.
+- `v0.1.0-rc.1` is published: the three binaries, srctrek.vsix, and SHA256SUMS. On macOS it installs
+  with the plain install line, says `trek 0.1.0-rc.1`, and `trek upgrade` finds it current.
+  `v0.1.0-rc.2` followed, and `trek upgrade` moves rc.1 to it.
 - The tester guide, `docs/TESTER-GUIDE.md`: installing a release, `trek upgrade`, setting the agent
   up, a first trek, VS Code, the rough edges, and feedback as GitHub issues.
 
@@ -49,10 +57,11 @@
 **Next**
 
 - Milestone 8:
+  - The Linux binaries installed and run, in a container.
   - VS Code's checks on the host: `bun editors/vscode/test/run-in-vscode.ts`.
-  - `v0.1.0-rc.1` tagged, then installed with `SRCTREK_VERSION=0.1.0-rc.1`, and the Linux
-    binaries run from it.
   - The name checked before going public.
+  - The first testers given the tester guide; their issues read and sorted.
+  - Then `v0.1.0`.
 - When a start skips the change's screen: the overview before the first stop, which still repeats
   the title and says `Outcome` unmarked, redone to mirror the end.
 - Then Plan C: several treks of one change, listed on its screen (`docs/design/trying.html`).
