@@ -58,7 +58,6 @@
 **Next**
 
 - Milestone 8:
-  - The name checked before going public.
   - The first testers given the tester guide; their issues read and sorted.
   - Then `v0.1.0`.
 - When a start skips the change's screen: the overview before the first stop, which still repeats
