@@ -2,6 +2,7 @@ import type {
   OverviewView,
   BranchChoices,
   ChangeSummary,
+  DraftStep,
   OpenPullRequest,
   ProposedRepo,
   TrekStatus,
@@ -77,6 +78,46 @@ const buildLog = [
   "trek: read_file api src/handlers/refunds.ts 1–60 → 2140 chars",
   "trek: added s8–s14; the trek has s1–s14",
   "trek: read_file worker worker/main.py 1–80 → 2630 chars",
+]
+
+// The steps the build has added so far, as its draft lists them.
+const buildSteps: DraftStep[] = [
+  {
+    id: "s1",
+    repo: "web",
+    kind: "call",
+    summary: "The refund button posts the order and amount",
+    flag: null,
+  },
+  {
+    id: "s2",
+    repo: "api",
+    kind: "call",
+    summary: "POST /refunds reads the order and the amount",
+    flag: null,
+  },
+  {
+    id: "s3",
+    repo: "api",
+    kind: "call",
+    summary: "createRefund checks the amount against the total",
+    flag: "high",
+  },
+  {
+    id: "s4",
+    repo: "api",
+    kind: "call",
+    summary: "The ledger row is written in cents",
+    flag: null,
+  },
+  { id: "s5", repo: "api", kind: "call", summary: "refund.created goes on the queue", flag: null },
+  {
+    id: "s6",
+    repo: "worker",
+    kind: "hop",
+    summary: "The worker takes refund.created off the queue",
+    flag: "medium",
+  },
 ]
 
 const triggers: TriggerTrek[] = [
@@ -292,7 +333,8 @@ function landingSplit(own: TrekStatus, proposal?: ProposedRepo, more: OpenPullRe
     addRepo: done,
     dismissRepo: done,
     stopBuild: done,
-    readBuild: () => Promise.resolve({ ...NO_BUILD, log: buildLog, state: "building" }),
+    readBuild: () =>
+      Promise.resolve({ ...NO_BUILD, log: buildLog, steps: buildSteps, state: "building" }),
   }
 
   return (
@@ -350,7 +392,9 @@ function change(
       summary={extra.summary ?? summary}
       status={status}
       proposal={extra.proposal}
-      readBuild={() => Promise.resolve({ ...NO_BUILD, log: buildLog, state: "building" })}
+      readBuild={() =>
+        Promise.resolve({ ...NO_BUILD, log: buildLog, steps: buildSteps, state: "building" })
+      }
       actions={{
         step: noop,
         editor: undefined,

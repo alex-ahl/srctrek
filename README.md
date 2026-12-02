@@ -12,8 +12,8 @@
 
 Walk through a change in the order it runs, to review a pull request or get to know code you
 didn't write. `trek` follows one example from what starts it to what comes out, and steps you
-through it stop by stop, in your terminal. It reads code from git and runs nothing: the values
-along the way are predicted, and marked so.
+through it stop by stop, in your terminal, Neovim, or VS Code. It reads code from git and runs
+nothing: the values along the way are predicted, and marked so.
 
 ![A trek stopped in refund: its code, where it goes next, its narration, the values predicted for the example, and a likely-wrong flag](docs/assets/trek-stop.png)
 
@@ -22,6 +22,7 @@ along the way are predicted, and marked so.
   for every step.
 - **Stepped like a debugger:** next and previous in the order it runs, into and out of calls,
   with the route map of the whole trek.
+- **Where you work:** in the terminal, in Neovim, or in VS Code and its forks.
 
 ## Install
 
@@ -30,8 +31,9 @@ curl -fsSL https://srctrek.dev/install | sh
 ```
 
 On macOS with Apple silicon, and on Linux. Needs git, `gh` for pull requests, and a coding agent
-that uses MCP servers. `trek upgrade` moves to the newest release. Until the first release,
-install a release candidate as the [tester guide](docs/TESTER-GUIDE.md) says.
+that uses MCP servers. `trek upgrade` moves to the newest release, and installs the VS Code
+extension. Until the first release, install a release candidate as the
+[tester guide](docs/TESTER-GUIDE.md) says.
 
 ## Getting started
 

@@ -1,0 +1,45 @@
+---
+// A picture of trek in a terminal, in the reader's light or dark, from scripts/screenshots.sh.
+interface Props {
+  dark: string
+  light: string
+  // the pictures' pixel size, so the page doesn't shift while they load
+  width: number
+  height: number
+  alt: string
+  caption?: string
+  // eager for a picture the page opens on
+  loading?: "eager" | "lazy"
+}
+
+const { dark, light, width, height, alt, caption, loading = "lazy" } = Astro.props
+---
+
+<figure>
+  <picture>
+    <source srcset={dark} media="(prefers-color-scheme: dark)" />
+    <img src={light} width={width} height={height} alt={alt} loading={loading} />
+  </picture>
+  {caption !== undefined && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  figure {
+    margin: 0;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--border);
+    border-radius: 0.9rem;
+    box-shadow: 0 1.5rem 3rem -1.5rem rgba(7, 11, 36, 0.45);
+  }
+
+  figcaption {
+    margin-top: 0.6rem;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+</style>

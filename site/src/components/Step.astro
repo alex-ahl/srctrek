@@ -1,34 +1,54 @@
 ---
+import Screen from "./Screen.astro"
+
 interface Props {
   title: string
   // A command is typed; a prompt is said to your agent.
   example: { kind: "command" | "prompt"; text: string }
+  // the step in trek, as scripts/screenshots.sh pictures it
+  screen: { dark: string; light: string; alt: string }
 }
 
-const { title, example } = Astro.props
+const { title, example, screen } = Astro.props
 ---
 
 <li>
-  <h3>{title}</h3>
-  <p><slot /></p>
-  {
-    example.kind === "command" ? (
-      <code>{example.text}</code>
-    ) : (
-      <blockquote>“{example.text}”</blockquote>
-    )
-  }
+  <div class="text">
+    <h3>{title}</h3>
+    <p><slot /></p>
+    {
+      example.kind === "command" ? (
+        <code>{example.text}</code>
+      ) : (
+        <blockquote>“{example.text}”</blockquote>
+      )
+    }
+  </div>
+  <Screen {...screen} width={928} height={510} />
 </li>
 
 <style>
   li {
     counter-increment: step;
     display: grid;
+    gap: 1.5rem;
+    align-items: center;
+  }
+
+  @media (min-width: 56rem) {
+    li {
+      grid-template-columns: 1fr 2fr;
+      gap: 3rem;
+    }
+  }
+
+  .text {
+    display: grid;
     gap: 0.6rem;
     align-content: start;
   }
 
-  li::before {
+  .text::before {
     content: counter(step);
     display: grid;
     place-items: center;

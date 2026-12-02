@@ -1,5 +1,11 @@
 ---
 import Step from "./Step.astro"
+import landingDark from "../assets/landing-dark.png?url"
+import landingLight from "../assets/landing-light.png?url"
+import buildingDark from "../assets/building-dark.png?url"
+import buildingLight from "../assets/building-light.png?url"
+import routeDark from "../assets/route-dark.png?url"
+import routeLight from "../assets/route-light.png?url"
 ---
 
 <section>
@@ -7,19 +13,42 @@ import Step from "./Step.astro"
     <p class="eyebrow">How it works</p>
     <h2>Three steps. Nothing to run.</h2>
     <ol>
-      <Step title="Pick a change" example={{ kind: "command", text: "trek main...HEAD ../gateway" }}>
-        A git range or pull requests, across one or more repos — or work not yet committed.
+      <Step
+        title="Pick a change"
+        example={{ kind: "command", text: "trek" }}
+        screen={{
+          dark: landingDark,
+          light: landingLight,
+          alt: "trek's landing page: the branches and pull requests, each with its trek's state, and the selected branch's trek beside them, with its trigger, predicted outcome, and a flag.",
+        }}
+      >
+        Your branch, your pull requests and those waiting on your review, a range across repos, or the
+        code as it is.
       </Step>
       <Step
         title="Your agent builds the trek"
         example={{ kind: "prompt", text: "Build a trek of this branch." }}
+        screen={{
+          dark: buildingDark,
+          light: buildingLight,
+          alt: "A trek building beside the landing page: the steps the agent has added so far, two of them flagged, and a repo it proposes to add.",
+        }}
       >
-        Register <code>trek mcp</code> with your agent. It reads the change at its exact revisions and
-        follows one example scenario from trigger to outcome.
+        Register <code>trek mcp</code> with your agent, and press <code>b</code>, or ask it in its chat.
+        It reads the change at its exact revisions and follows one example from what starts it to what
+        comes out.
       </Step>
-      <Step title="Step through it" example={{ kind: "command", text: ":Trek pay" }}>
-        In Neovim or VS Code: next and previous in execution order, step over, into, and out, with
-        the narration and call stack for each stop.
+      <Step
+        title="Step through it"
+        example={{ kind: "command", text: "enter" }}
+        screen={{
+          dark: routeDark,
+          light: routeLight,
+          alt: "A trek's route map: its stops as a call tree, the one it's at marked, a hop onto a queue, and the chosen stop's narration and predicted values.",
+        }}
+      >
+        In your terminal, Neovim, or VS Code: next and previous in the order it runs, into and out of calls, with each
+        stop's narration and the route map of the whole trek.
       </Step>
     </ol>
   </div>
@@ -31,14 +60,8 @@ import Step from "./Step.astro"
     padding: 0;
     margin: 0;
     display: grid;
-    gap: 2rem;
+    gap: clamp(2.5rem, 6vw, 4.5rem);
     counter-reset: step;
-  }
-
-  @media (min-width: 56rem) {
-    ol {
-      grid-template-columns: repeat(3, 1fr);
-    }
   }
 
   /* The route's colours, start to end. */

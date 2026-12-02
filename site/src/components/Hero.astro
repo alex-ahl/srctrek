@@ -1,6 +1,8 @@
 ---
 import iconUrl from "../../../docs/assets/srctrek-icon.svg?url"
-import HomeScreen from "./HomeScreen.astro"
+import Screen from "./Screen.astro"
+import stopDark from "../assets/stop-dark.png?url"
+import stopLight from "../assets/stop-light.png?url"
 import InstallCommand from "./InstallCommand.astro"
 import { RELEASES_URL, REPO_URL } from "../links"
 import { RELEASED } from "../launch"
@@ -18,9 +20,9 @@ import { RELEASED } from "../launch"
       <div class="pitch">
         <h1>Walk through a change in the order it runs.</h1>
         <p class="lede">
-          <code>trek</code> takes a change — a git range or pull requests, across one or more repos —
-          and follows one example scenario from its trigger to its outcome in execution order, moving
-          your editor to each step.
+          To review a pull request, or get to know code you didn't write: <code>trek</code> follows
+          one example from what starts it to what comes out, and steps you through it stop by stop, in
+          your terminal, Neovim, or VS Code. Nothing is run; the values along the way are predicted, and marked so.
         </p>
         {
           RELEASED ? (
@@ -41,7 +43,15 @@ import { RELEASED } from "../launch"
         </div>
       </div>
 
-      <HomeScreen />
+      <Screen
+        dark={stopDark}
+        light={stopLight}
+        width={1096}
+        height={476}
+        alt="A trek stopped in refund: its code, where it goes next, its narration, the values predicted for the example, and a likely-wrong flag."
+        caption="A stop of a trek in a terminal, with sample code."
+        loading="eager"
+      />
     </div>
   </div>
 </header>
