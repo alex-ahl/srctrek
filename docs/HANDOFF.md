@@ -1,5 +1,62 @@
 # Handoff
 
+## 2026-12-02 — The whole flow walked toward the first release, and what it found
+
+**Done**
+
+- The flow walked as a tester walks it, in a scratch repo with no settings: the agent set up
+  through its chat, a build with `b`, stepping in the terminal and in Neovim, a pull request by its
+  URL, a build asked for in the agent's chat, and code as it is. VS Code can't launch in the
+  sandbox; its checks run on the host.
+- `trek` carries the Neovim plugin and writes it to its cache to start Neovim with, so an installed
+  `trek` steps in Neovim without a checkout. Taking it out again is on the roadmap.
+- VS Code says why `trek serve` couldn't start: `trek` not on the PATH the editor was started with,
+  and `srctrek.serveCommand` to name it; or that it stopped, with its exit code.
+- A failed build shows what the agent said last, its JSON summary's `result`, rather than the
+  summary itself; checking the agent's command reads it the same way.
+- `trek <args>` starts on the change's screen at once: `◐ opening pr 1043…` once it takes a
+  while, then the change, or why it couldn't open, with `esc` to the landing page. A mistake in how
+  the args are written still stops `trek` with a message.
+- Checking the agent's command also checks that srctrek's tools started with it: `trek mcp` writes
+  `srctrek's tools started` to the log it's given. Without that line the command is saved, with a
+  warning in settings and a note to the agent.
+- With no agent set, `b` on a change opens the settings.
+- A repo with no remote lists no pull requests, without asking gh. A pull request's screen says
+  `merged` or `closed` once it ended.
+- A proposed repo shows only on the change it was proposed for.
+- In a trek through one repo, `tab` in the route map goes between calls and files only.
+- Code as it is shows its ways in by their whole names where there's room, and says
+  `finding its ways in` while it does.
+- The READMEs leave the stepping keys to `?`; the packages' READMEs are current.
+
+**Rough edges**, for the tester guide:
+
+- While a way in's trek builds, its list offers neither `x: stop` nor `l: builds`.
+- Before its ways in are found, code as it is says `Code as it is in shop` twice.
+- A failed build's message shows the agent's Markdown as typed, `**Cause:**`.
+- `:Trek` from the user's own Neovim needs a checkout of srctrek.
+- The agent may name a click handler's way in a `command`.
+
+**Next**
+
+- Milestone 8:
+  - The tester guide, with the rough edges, and where feedback goes.
+  - The VS Code extension's .vsix package in the release.
+  - VS Code's checks on the host: `bun editors/vscode/test/run-in-vscode.ts`.
+  - `v0.1.0-rc.1` tagged, then installed with `SRCTREK_VERSION=0.1.0-rc.1`, and the Linux
+    binaries run from it.
+  - The name checked before going public.
+- When a start skips the change's screen: the overview before the first stop, which still repeats
+  the title and says `Outcome` unmarked, redone to mirror the end.
+- Then Plan C: several treks of one change, listed on its screen (`docs/design/trying.html`).
+- Changing the base branch the changes are measured against, from the landing page.
+- The older-guide screen capture.
+- Parked: whether a failed build of a ready trek says so, rather than staying ready.
+- Parked: the landing page drawn at once from how it was last, then read again in place.
+- Parked: the "Start on" setting (DECISIONS 2026-11-25).
+- Parked: the landing page's view of the other branches, `B`, on the branch
+  `parked/landing-branches`.
+
 ## 2026-12-01 — The narration slid up under the code, and the route map to match
 
 **Done**
@@ -31,6 +88,15 @@
   the line down from its code; solid for a task of its own that slides up, add repos, the editor
   picker (`STEP TREKS IN`, over the footer with its keys), the text prompt. The screen's frame is
   dim.
+- The end of a trek reads like a stop: the trigger, `OUTCOME, PREDICTED`, the flags as the
+  narration draws them, and the route as its call tree, with the column beside it; its footer has
+  only the keys that work there. In the route map, the first stop's column shows the trigger, and
+  the last's the end of the trek with its outcome.
+- The terminal steps a trek from a change's screen, so `p` at the first stop goes nowhere, and the
+  column says the trek starts there; the overview before the first stop stays behind a switch, for
+  a start that skips the change's screen.
+- A screen's keys show once it has loaded: the landing page, a change opening, a trek opening.
+- The landing page's view of the other branches, `B`, is parked.
 
 **Next**
 
