@@ -11,8 +11,9 @@ curl -fsSL https://srctrek.dev/install | sh
 ```
 
 - Runs on macOS with Apple silicon, and on Linux, x64 or arm64.
-- Puts `trek` in `~/.local/bin`; `SRCTREK_INSTALL_DIR` puts it elsewhere. That folder must be on
-  your `PATH`.
+- Puts `trek` in `~/.local/bin`; `SRCTREK_INSTALL_DIR` puts it elsewhere. Adds that folder to your
+  `PATH` in your shell's profile (zsh, bash, or fish); `SRCTREK_NO_MODIFY_PATH=1` leaves the
+  profile as it is.
 - Needs git. Pull requests need `gh`, logged in.
 - Building treks needs a coding agent that runs without a chat and uses MCP servers.
 
@@ -27,10 +28,10 @@ on your `PATH`.
 ## Set up your agent
 
 1. Register `trek mcp` with your agent as an MCP server, with its own command for adding one or in
-   its MCP config:
+   its MCP config, by trek's full path, as the install prints it:
 
    ```json
-   { "mcpServers": { "srctrek": { "command": "trek", "args": ["mcp"] } } }
+   { "mcpServers": { "srctrek": { "command": "/Users/you/.local/bin/trek", "args": ["mcp"] } } }
    ```
 
 2. Restart or reconnect your agent.

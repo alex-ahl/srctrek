@@ -4,6 +4,8 @@
 #   SRCTREK_VERSION      a release such as 0.1.0 (default: the newest release, else the newest
 #                        release candidate, as trek upgrade chooses)
 #   SRCTREK_INSTALL_DIR  where trek goes (default: ~/.local/bin)
+#   SRCTREK_NO_MODIFY_PATH=1  leave your shell's profile as it is, rather than adding that folder
+#                        to your PATH there
 #
 # The whole script is one function, called on the last line, so a download cut short runs nothing.
 
@@ -84,11 +86,47 @@ verify() {
   [ "$(sha256 "$1")" = "$expected" ] || fail "$2 doesn't match its checksum; nothing was installed"
 }
 
-say_path_hint() {
-  case ":$PATH:" in
-    *":$1:"*) ;;
-    *) echo "Add $1 to your PATH to run trek by name." ;;
+# The profile the user's shell reads as a terminal opens; none for a shell it doesn't know.
+# Terminal on macOS starts bash as a login shell, which reads .bash_profile rather than .bashrc.
+shell_profile() {
+  case "$(basename "${SHELL:-}")" in
+    zsh) echo "${ZDOTDIR:-$HOME}/.zshrc" ;;
+    bash) [ "$(uname -s)" = Darwin ] && echo "$HOME/.bash_profile" || echo "$HOME/.bashrc" ;;
+    fish) echo "$HOME/.config/fish/config.fish" ;;
   esac
+}
+
+path_line() {
+  case "$2" in
+    *.fish) echo "fish_add_path \"$1\"" ;;
+    *) echo "export PATH=\"$1:\$PATH\"" ;;
+  esac
+}
+
+# Puts the folder on PATH in the shell's profile, once; else says to.
+add_to_path() {
+  case ":$PATH:" in
+    *":$1:"*) return ;;
+  esac
+
+  profile="$(shell_profile)"
+  if [ -n "${SRCTREK_NO_MODIFY_PATH:-}" ] || [ -z "$profile" ]; then
+    echo "Add $1 to your PATH to run trek by name."
+    return
+  fi
+
+  if ! grep -qsF "$1" "$profile"; then
+    mkdir -p "$(dirname "$profile")"
+    printf '\n# srctrek\n%s\n' "$(path_line "$1" "$profile")" >>"$profile"
+  fi
+  echo "$profile puts $1 on your PATH: open a new terminal to run trek by name."
+}
+
+# By its full path: an agent may start MCP servers without the PATH of your shell.
+say_mcp_config() {
+  echo
+  echo "Register it with your agent as an MCP server:"
+  echo "{ \"mcpServers\": { \"srctrek\": { \"command\": \"$1\", \"args\": [\"mcp\"] } } }"
 }
 
 main() {
@@ -104,11 +142,13 @@ main() {
   verify "$tmp/trek" "$asset" "$tmp/SHA256SUMS"
 
   mkdir -p "$dir"
+  dir="$(cd "$dir" && pwd)"
   chmod +x "$tmp/trek"
   mv "$tmp/trek" "$dir/trek"
 
   echo "Installed trek to $dir/trek"
-  say_path_hint "$dir"
+  add_to_path "$dir"
+  say_mcp_config "$dir/trek"
 }
 
 main

@@ -36,10 +36,10 @@ extension.
 
 ## Getting started
 
-Register `trek mcp` with your agent as an MCP server:
+Register `trek mcp` with your agent as an MCP server, by trek's full path, as the install prints it:
 
 ```json
-{ "mcpServers": { "srctrek": { "command": "trek", "args": ["mcp"] } } }
+{ "mcpServers": { "srctrek": { "command": "/Users/you/.local/bin/trek", "args": ["mcp"] } } }
 ```
 
 Then run `trek` in a repo.
