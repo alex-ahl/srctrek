@@ -140,8 +140,10 @@ function questionLines(view: StepView, width: number): DetailLine[] {
  * the evidence, its context, and its questions.
  */
 export function detailLines(view: StepView, width: number, codeAt: CodeAt): DetailLine[] {
+  const paragraphs = view.details?.split("\n") ?? []
+
   return [
-    ...view.details.split("\n").flatMap((paragraph) => [blank, ...valued(paragraph, width)]),
+    ...paragraphs.flatMap((paragraph) => [blank, ...valued(paragraph, width)]),
     ...cameFromLines(view, width, codeAt),
     ...contextLines(view, width),
     ...questionLines(view, width),

@@ -68,7 +68,7 @@ const StepFields = z.object({
   // the function, route, or handler the step shows, as the code names it
   name: nonEmpty.optional(),
   summary: nonEmpty,
-  details: nonEmpty,
+  details: nonEmpty.optional(),
   // the step execution came from; absent on the first step and on context steps
   from: nonEmpty.optional(),
   // the step a context step explains; context steps sit outside the execution chain

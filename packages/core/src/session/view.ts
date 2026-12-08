@@ -98,7 +98,7 @@ export type StepView = StepRef & {
   number: number
   count: number
   step_kind: TrekStep["kind"]
-  details: string
+  details: string | null
   changed: boolean
   stale: boolean
   changed_lines: { line: number; change: LineChange }[]
@@ -305,7 +305,7 @@ function stepView(session: SteppingSession, step: TrekStep, context: ViewContext
     number: stopNumber(session, step),
     count: session.executed.size,
     step_kind: step.kind,
-    details: step.details,
+    details: step.details ?? null,
     changed: step.changed,
     stale: context.stale.has(step.id),
     changed_lines: changedLinesOf(step, context),

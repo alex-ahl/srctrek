@@ -137,7 +137,7 @@ function questionsSection(view: StepView): string {
 }
 
 function leadSection(view: StepView): string {
-  const details = view.details === "" ? "" : `<p class="details">${escapeHtml(view.details)}</p>`
+  const details = view.details === null ? "" : `<p class="details">${escapeHtml(view.details)}</p>`
   return `<section class="lead"><p>${escapeHtml(view.summary)}</p>${details}${flagLine(view)}${nextLine(view)}</section>`
 }
 

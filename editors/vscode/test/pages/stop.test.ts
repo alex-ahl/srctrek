@@ -29,6 +29,16 @@ test("the page opens with the narration, its details, then the flag and where ne
   )
 })
 
+test("a step without details goes from the narration straight to where next goes", () => {
+  const view = stepWith([], end, { summary: "Pays first.", details: null })
+
+  const html = stopPageHtml(view, noCode, "n")
+
+  expect(html).toContain(
+    '<section class="lead"><p>Pays first.</p><p class="muted">next: the end of the trek</p>',
+  )
+})
+
 test("the stack lists the newest frame first, links the older ones, and marks a hop", () => {
   const view = stepWith([], end, {
     stack: [

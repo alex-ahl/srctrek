@@ -52,8 +52,10 @@ end
 local function step_lines(view)
   local doc = document.new()
   doc.add(view.summary, nil, "SrctrekHeading")
-  doc.add("")
-  doc.extend(vim.split(view.details, "\n"))
+  if view.details ~= vim.NIL then
+    doc.add("")
+    doc.extend(vim.split(view.details, "\n"))
+  end
   came_from_lines(view, doc)
   if view.flag ~= vim.NIL then
     local flag = FLAGS[view.flag.severity]

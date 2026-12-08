@@ -140,8 +140,9 @@ can check; never a bare "line 5".
   when the trek was built: `{ kind: "branch", name, uncommitted }`, or
   `{ kind: "pull" | "merge-requests", number }`
 - `steps[]`:
-  - `id`, `repo`, `file`, `start_line`, `end_line`, `summary`, `details`
-  - optional: `name`, the function, route, or handler the step shows, as the code names it
+  - `id`, `repo`, `file`, `start_line`, `end_line`, `summary`
+  - optional: `name`, the function, route, or handler the step shows, as the code names it;
+    `details`, what the reader doesn't need to follow the story
   - `blob`: the file's git blob id at the trek's revision; a mismatch marks the step stale
   - `kind`: `call` (enters a function), `return` (comes back to a function a step on the
     call stack showed), `hop` (cross-process, or later: a message, a job, an event handler; the

@@ -26,7 +26,7 @@ export function stepWith(calls: Call[], next: NextStop, fields: Partial<StepView
     number: 1,
     count: 4,
     step_kind: "call",
-    details: "",
+    details: null,
     changed: true,
     stale: false,
     changed_lines: [],

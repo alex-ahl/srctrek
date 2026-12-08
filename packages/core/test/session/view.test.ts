@@ -176,6 +176,17 @@ describe("sessionView", () => {
     expect(view).toMatchObject({ kind: "step", name: null })
   })
 
+  test("leaves a step's details empty when the trek doesn't give them", () => {
+    const withoutDetails = (step: (typeof trek.steps)[number]) => {
+      const { details: _, ...rest } = step
+      return rest
+    }
+    const bare = { ...trek, steps: trek.steps.map(withoutDetails) }
+    const view = sessionView(stepTo(openSession(bare), "s11"), context)
+
+    expect(view).toMatchObject({ kind: "step", details: null })
+  })
+
   test("offers what the step enters, and the context steps that explain it", () => {
     const view = viewOf("s8")
 
