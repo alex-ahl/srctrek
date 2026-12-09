@@ -1,9 +1,10 @@
+import { TextAttributes } from "@opentui/core"
 import { useTerminalDimensions } from "@opentui/react"
 import type { SessionView, StepView } from "@srctrek/core"
 import { SEPARATOR } from "../ui/separator"
 import { count, fit, fitPath } from "../ui/text"
 import { COLOUR, useTones } from "../ui/theme"
-import { TitleBar, titleRoom } from "../ui/title-bar"
+import { STEP, TitleBar, titleRoom } from "../ui/title-bar"
 import { type Layer, layerWhere } from "./layers"
 import { type RouteStop, throughRepos } from "./route"
 import type { Near } from "./use-stepping"
@@ -15,19 +16,21 @@ const GAP = 2
 const TITLE_KEPT = 12
 
 /**
- * The title bar's parts at a stop: "Pay", "  2 / 5 stops", "  ¦  api 2 of 5  ¦  ", "src/pay.ts",
- * ":8", "  ¦  ⚠ 1 ahead"; the title, then the path, cut to fit `room`.
+ * The title bar at a stop, cut to fit: on the left the trek's title, the stop's repo in a trek
+ * through several, and its file's folder and name; on the right the likely-wrong flags still
+ * ahead, the stop's place in its repo's run of stops, and its count. Empty parts are left out.
  */
 export type StopTitle = Readonly<{
   title: string
+  repo: string
+  folder: string
+  name: string
+  ahead: string
+  inRepo: string
   count: string
-  before: string
-  path: string
-  line: string
-  after: string
 }>
 
-// "  ¦  api 2 of 5": the stop's place among the stops of its repo, between hops; nothing in a trek
+// "api 2 of 5": the stop's place among the stops of its repo, between hops; nothing in a trek
 // through one repo, where it's the stop's number again.
 function inRepo(route: readonly RouteStop[], here: string): string {
   const at = route.findIndex((stop) => stop.id === here)
@@ -40,38 +43,52 @@ function inRepo(route: readonly RouteStop[], here: string): string {
   const start = route.slice(0, at + 1).findLastIndex(startsRun)
   const after = route.slice(at + 1).findIndex(startsRun)
   const end = after === -1 ? route.length : at + 1 + after
-  return `${SEPARATOR}${stop.repo} ${String(at - start + 1)} of ${String(end - start)}`
+  return `${stop.repo} ${String(at - start + 1)} of ${String(end - start)}`
 }
 
 function flagsAhead(route: readonly RouteStop[], here: string): string {
   const at = route.findIndex((stop) => stop.id === here)
   const ahead = route.slice(at + 1).filter((stop) => stop.flag?.severity === "high").length
-  return ahead === 0 ? "" : `${SEPARATOR}⚠ ${String(ahead)} ahead`
+  return ahead === 0 ? "" : `⚠ ${String(ahead)} ahead`
 }
 
+/** The title bar's right side at a stop: its parts, each set off by the separator. */
+export const rightOf = (shown: Pick<StopTitle, "ahead" | "inRepo" | "count">): string =>
+  [shown.ahead, shown.inRepo, shown.count].filter((part) => part !== "").join(SEPARATOR)
+
+const folderOf = (path: string) => path.slice(0, path.lastIndexOf("/") + 1)
+
 /**
- * "Pay  2 / 5 stops  ¦  api 2 of 5  ¦  src/pay.ts:8  ¦  ⚠ 1 ahead": the stop among them all, a
- * context step taking the number of the step it explains; its place in its repo's run of stops;
- * its file at the cursor's line; and the likely-wrong flags still to come.
+ * "Pay › api › src/pay.ts" and "⚠ 1 ahead  ¦  api 2 of 5  ¦  2 / 5 stops", `room` wide, or the left
+ * beside `over` on the right; a context step takes the number of the step it explains. Short of
+ * room, the stop's place in its repo goes first, then the title is cut, then the path's folders.
  */
 export function stopTitle(
   title: string,
   view: StepView,
   route: readonly RouteStop[],
-  cursor: number | undefined,
   room: number,
+  over = "",
 ): StopTitle {
-  const parts = {
-    count: `  ${String(view.number)} / ${count(view.count, "stop")}`,
-    before: `${inRepo(route, view.id)}${SEPARATOR}`,
-    line: `:${String(cursor ?? view.start_line)}`,
-    after: flagsAhead(route, view.id),
+  const repo = throughRepos(route) ? view.repo : ""
+  const steps = (repo === "" ? STEP : `${STEP}${repo}${STEP}`).length
+  const fileName = view.file.slice(folderOf(view.file).length)
+  const right = {
+    ahead: flagsAhead(route, view.id),
+    inRepo: inRepo(route, view.id),
+    count: `${String(view.number)} / ${count(view.count, "stop")}`,
   }
-  const fixed = Object.values(parts).join("").length
-  const shownTitle = fit(title, Math.max(TITLE_KEPT, room - fixed - view.file.length))
-  const path = fitPath(view.file, Math.max(1, room - fixed - shownTitle.length))
+  const rightText = (shown: typeof right) => (over === "" ? rightOf(shown) : over)
+  const leftRoom = (shown: typeof right) => room - rightText(shown).length - GAP - steps
+  const fits = leftRoom(right) >= TITLE_KEPT + fileName.length
+  const kept = fits ? right : { ...right, inRepo: "" }
 
-  return { title: shownTitle, path, ...parts }
+  const left = leftRoom(kept)
+  const shownTitle = fit(title, Math.max(TITLE_KEPT, left - view.file.length))
+  const path = fitPath(view.file, Math.max(1, left - shownTitle.length))
+  const folder = folderOf(path)
+
+  return { title: shownTitle, repo, folder, name: path.slice(folder.length), ...kept }
 }
 
 /** Whether the stop is in another file than the one p goes back to, in its repo or another. */
@@ -89,9 +106,9 @@ export function inAnotherFile(
 }
 
 /**
- * The stepping screen's title bar: the trek's title, and at a stop where it is, its file lit when
- * it's another than the last stop's; on the right, what's open over the stop, or a note until the
- * next key.
+ * The stepping screen's title bar: the trek's title, and at a stop where it is and how far along,
+ * its file lit when it's another than the last stop's. What's open over the stop, or a note until
+ * the next key, takes the right side.
  */
 export function StepTitle({
   title,
@@ -99,7 +116,6 @@ export function StepTitle({
   route,
   near,
   layer,
-  cursor,
   note,
 }: {
   title: string
@@ -107,26 +123,41 @@ export function StepTitle({
   route: readonly RouteStop[]
   near: Near
   layer: Layer | undefined
-  cursor: number | undefined
   note: string
 }) {
   const tones = useTones()
   const { width } = useTerminalDimensions()
-  const right = (layer === undefined ? undefined : layerWhere(layer)) ?? note
+  const over = (layer === undefined ? undefined : layerWhere(layer)) ?? note
   if (view?.kind !== "step") {
-    return <TitleBar left={<span>{title}</span>} right={right} />
+    return <TitleBar left={<span>{title}</span>} right={over} />
   }
 
-  const room = titleRoom(width) - (right === "" ? 0 : right.length + GAP)
-  const shown = stopTitle(title, view, route, cursor, room)
+  const shown = stopTitle(title, view, route, titleRoom(width), over)
+  const ahead = shown.ahead === "" ? "" : `${shown.ahead}${SEPARATOR}`
+  const right =
+    over !== "" ? (
+      over
+    ) : (
+      <text fg={tones.dim}>
+        <span fg={tones.bad}>{ahead}</span>
+        {rightOf({ ...shown, ahead: "" })}
+      </text>
+    )
+
   return (
     <TitleBar
       left={
         <span>
           <span>{shown.title}</span>
-          <span fg={tones.dim}>{`${shown.count}${shown.before}`}</span>
-          <span fg={inAnotherFile(route, near) ? tones.accent : COLOUR.text}>{shown.path}</span>
-          <span fg={tones.dim}>{`${shown.line}${shown.after}`}</span>
+          <span fg={tones.dim}>{STEP}</span>
+          {shown.repo !== "" && <span fg={tones.dim}>{`${shown.repo}${STEP}`}</span>}
+          <span fg={tones.dim}>{shown.folder}</span>
+          <span
+            fg={inAnotherFile(route, near) ? tones.accent : COLOUR.text}
+            attributes={TextAttributes.BOLD}
+          >
+            {shown.name}
+          </span>
         </span>
       }
       right={right}

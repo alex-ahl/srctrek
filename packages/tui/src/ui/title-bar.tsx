@@ -4,11 +4,12 @@ import { PADDING } from "./layout"
 import { COLOUR, useTones } from "./theme"
 
 const NAME = "srctrek"
-const SEPARATOR = " › "
+/** Between the title bar's steps: "srctrek › Pay › refund.ts". */
+export const STEP = " › "
 
 /** How much of a terminal `width` wide is left on the title bar's left after "srctrek › ". */
 export function titleRoom(width: number): number {
-  return width - 2 * PADDING - NAME.length - SEPARATOR.length
+  return width - 2 * PADDING - NAME.length - STEP.length
 }
 
 /**
@@ -28,7 +29,7 @@ export function TitleBar({ left, right }: { left?: ReactNode; right?: ReactNode 
     >
       <text fg={COLOUR.text}>
         <span attributes={TextAttributes.BOLD}>{NAME}</span>
-        {left !== undefined && <span fg={tones.dim}>{SEPARATOR}</span>}
+        {left !== undefined && <span fg={tones.dim}>{STEP}</span>}
         {left}
       </text>
       {typeof right === "string" ? right !== "" && <text fg={tones.dim}>{right}</text> : right}

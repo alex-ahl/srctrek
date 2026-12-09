@@ -9,7 +9,7 @@ import {
 } from "@srctrek/core"
 import { REFUND_TREK_PATH } from "@srctrek/testing"
 import { routeOf } from "../../src/stepping/route"
-import { type StopTitle, inAnotherFile, stopTitle } from "../../src/stepping/title"
+import { type StopTitle, inAnotherFile, rightOf, stopTitle } from "../../src/stepping/title"
 
 const trek = parseTrek(await Bun.file(REFUND_TREK_PATH).json(), REFUND_TREK_PATH)
 const session = openSession(trek)
@@ -31,29 +31,47 @@ function viewOf(id: string): StepView {
   return view
 }
 
-const line = (shown: StopTitle) =>
-  [shown.title, shown.count, shown.before, shown.path, shown.line, shown.after].join("")
-
-test("names the stop's file after its count and its place in its repo", () => {
-  const view = viewOf("s11")
-
-  expect(line(stopTitle("Refunding an order", view, route, undefined, 200))).toBe(
-    "Refunding an order  9 / 17 stops  ¦  api 2 of 3  ¦  src/handlers/refunds.ts:8  ¦  ⚠ 2 ahead",
+const leftOf = (shown: StopTitle) =>
+  [shown.title, ...(shown.repo === "" ? [] : [shown.repo]), `${shown.folder}${shown.name}`].join(
+    " › ",
   )
+
+const TITLE = "Refunding an order"
+
+test("names the trek, the stop's repo and file on the left, how far along on the right", () => {
+  const shown = stopTitle(TITLE, viewOf("s11"), route, 200)
+
+  expect(leftOf(shown)).toBe("Refunding an order › api › src/handlers/refunds.ts")
+  expect(rightOf(shown)).toBe("⚠ 2 ahead  ¦  api 2 of 3  ¦  9 / 17 stops")
 })
 
-test("follows the cursor's line, and cuts the title, then the path's folders, to fit", () => {
+test("short of room, drops the stop's place in its repo, then cuts the title, then the folders", () => {
   const view = viewOf("s11")
-  const full = line(stopTitle("Refunding an order", view, route, 40, 200))
+  const steps = " › api › ".length
+  const right = rightOf({ ahead: "⚠ 2 ahead", inRepo: "", count: "9 / 17 stops" })
+  const room = (left: number) => right.length + 2 + steps + left
 
-  const cut = stopTitle("Refunding an order", view, route, 40, full.length - 4)
-  expect(cut.title).toBe("Refunding an …")
-  expect(cut.path).toBe("src/handlers/refunds.ts")
-  expect(cut.line).toBe(":40")
+  const dropped = stopTitle(TITLE, view, route, room(36))
+  expect(dropped.inRepo).toBe("")
+  expect(dropped.title).toBe("Refunding an…")
+  expect(`${dropped.folder}${dropped.name}`).toBe("src/handlers/refunds.ts")
 
-  const tighter = stopTitle("Refunding an order", view, route, 40, full.length - 16)
-  expect(tighter.title).toBe("Refunding a…")
-  expect(tighter.path).toBe("…/refunds.ts")
+  const tight = stopTitle(TITLE, view, route, room(24))
+  expect(tight.title).toBe("Refunding a…")
+  expect(`${tight.folder}${tight.name}`).toBe("…/refunds.ts")
+})
+
+test("leaves the left the room what's open over the stop takes on the right", () => {
+  const over = "the route  ¦  r close"
+  const shown = stopTitle(
+    TITLE,
+    viewOf("s11"),
+    route,
+    over.length + 2 + " › api › ".length + 36,
+    over,
+  )
+
+  expect(shown.title).toBe("Refunding an…")
 })
 
 test("lights the file at a stop in another file than the one p goes back to", () => {

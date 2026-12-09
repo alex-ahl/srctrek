@@ -626,7 +626,6 @@ export function SteppingScreen({ root, name, title, editor, onBack, tint, overvi
         route={route}
         near={nearOf(opened)}
         layer={layer}
-        cursor={place?.cursor}
         note={note}
       />
       <Main stepping={stepping}>

@@ -79,7 +79,7 @@ test("the first stop shows its file, the narration under it, and where n and p g
   )
 
   // one repo: its name and the stop's place in it would only repeat what's there
-  expect(frame).toContain("srctrek › Paying  1 / 3 stops  ¦  main.ts:1  ¦  ⚠ 1 ahead")
+  expect(frame).toMatch(/srctrek › Paying › main\.ts +⚠ 1 ahead  ¦  1 \/ 3 stops/)
   expect(frame).not.toContain("1 of 3")
   expect(frame).toMatch(/└╌+ *\n +main calls pay/)
   expect(frame).toContain("NEXT  n")
@@ -163,7 +163,7 @@ test("the cursor marks its line, and i steps into the call made on it", async ()
     30,
   )
 
-  expect(frame).toContain("send.ts:1")
+  expect(frame).toMatch(/srctrek › Paying › send\.ts +3 \/ 3 stops/)
   expect(frame).toMatch(/›\s+1 ▶ +export function send\(total\)/)
 })
 
