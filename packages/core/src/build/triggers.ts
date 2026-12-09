@@ -1,9 +1,10 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { z } from "zod"
 import type { ResolvedChange } from "../change/resolve"
 import { pathExists } from "../files"
 import { TriggerKindSchema } from "../schema/trek"
+import { makeSrctrekFolder } from "../srctrek-folder"
 import { placeProblem } from "./draft/citations"
 
 /**
@@ -59,7 +60,7 @@ export async function saveTriggers(
 ): Promise<string> {
   const repos = change.repos.map((repo) => ({ name: repo.name, revision: repo.revision }))
   const path = triggersPath(root, name)
-  await mkdir(join(root, TRIGGERS_DIR), { recursive: true })
+  await makeSrctrekFolder(root, TRIGGERS_DIR)
   await writeFile(path, JSON.stringify({ repos, triggers }, null, 2) + "\n")
 
   return path

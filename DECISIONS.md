@@ -2,6 +2,18 @@
 
 Newest first. Each entry: the decision, then why.
 
+## 2026-12-09 — The .srctrek folder is ignored by default
+
+When trek creates a repo's .srctrek folder, it writes a .gitignore of `*` in it, so treks,
+triggers, proposed repos, and the repos list stay out of the repo's status. A .srctrek that
+already exists is left as it is: deleting the .gitignore, or committing the folder, lets a team
+share it. Replaces "The .srctrek folder is committed, not ignored".
+
+A committed trek isn't of use yet: the commit that adds it moves its change on, so it shows as
+out of date, and every merged branch's trek would pile up on the default branch. Until treks
+travel with the PR (roadmap), what trek saves is the user's own, and it showed up untracked in
+every repo a trek was built in.
+
 ## 2026-12-02 — A release stamps its version from its tag
 
 A release's build stamps the tag's version, without its `v`, into `trek` and into the VS Code

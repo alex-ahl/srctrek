@@ -1,7 +1,8 @@
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises"
+import { readdir, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import type { z } from "zod"
 import { type Trek, TrekSchema } from "../schema/trek"
+import { makeSrctrekFolder } from "../srctrek-folder"
 
 export const TREKS_DIR = join(".srctrek", "treks")
 
@@ -85,7 +86,7 @@ export async function saveTrek(root: string, name: string, trek: Trek): Promise<
   const path = trekPath(root, name)
   parseTrek(trek, path)
 
-  await mkdir(join(root, TREKS_DIR), { recursive: true })
+  await makeSrctrekFolder(root, TREKS_DIR)
   await writeFile(path, JSON.stringify(trek, null, 2) + "\n")
 
   return path

@@ -54,6 +54,9 @@ A change can also be named: `trek main...feature`, `trek ../api main...feature`,
 request's URL. `trek --code` opens the code as it is, where `b` has your agent find its ways in,
 each with a trek of its own.
 
+Treks are saved in the repo's `.srctrek` folder, which trek keeps out of git with a `.gitignore`
+of `*` in it. A `.srctrek` made by 0.1.0-rc.2 or earlier has none: add it, or delete the folder.
+
 ## In VS Code
 
 Works in VS Code and its forks. `trek upgrade` installs the extension in VS Code; in a fork,

@@ -1,8 +1,9 @@
-import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises"
+import { appendFile, readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { z } from "zod"
 import type { ResolvedChange } from "../change/resolve"
 import { REPOS_LIST } from "../repos/list"
+import { makeSrctrekFolder } from "../srctrek-folder"
 import { placeProblem } from "./draft/citations"
 
 /**
@@ -66,7 +67,7 @@ export async function loadProposals(root: string): Promise<RecordedProposal[]> {
 }
 
 async function writeProposals(root: string, proposals: RecordedProposal[]): Promise<void> {
-  await mkdir(join(root, ".srctrek"), { recursive: true })
+  await makeSrctrekFolder(root)
   await writeFile(join(root, PROPOSED_REPOS), JSON.stringify(proposals, null, 2) + "\n")
 }
 
@@ -107,7 +108,7 @@ export async function acceptProposal(root: string, name: string, source?: string
   }
 
   const list = join(root, REPOS_LIST)
-  await mkdir(join(root, ".srctrek"), { recursive: true })
+  await makeSrctrekFolder(root)
   await appendFile(list, `${await lineStart(list)}${proposal.name} = ${location}\n`)
   await dismissProposal(root, name)
 }
