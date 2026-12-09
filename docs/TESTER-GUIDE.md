@@ -7,9 +7,11 @@ in your terminal or VS Code. Nothing is run: the values along the way are predic
 ## Install
 
 ```sh
-curl -fsSL https://srctrek.dev/install | sh
+curl -fsSL https://srctrek.dev/install | SRCTREK_VERSION=0.1.0-rc.3 sh
 ```
 
+- Until 0.1.0 is out, name the newest release candidate on the
+  [releases page](https://github.com/alex-ahl/srctrek/releases), as above.
 - Runs on macOS with Apple silicon, and on Linux, x64 or arm64.
 - Puts `trek` in `~/.local/bin`; `SRCTREK_INSTALL_DIR` puts it elsewhere. Adds that folder to your
   `PATH` in your shell's profile (zsh, bash, or fish); `SRCTREK_NO_MODIFY_PATH=1` leaves the
@@ -17,13 +19,13 @@ curl -fsSL https://srctrek.dev/install | sh
 - Needs git. Pull requests need `gh`, logged in.
 - Building treks needs a coding agent that runs without a chat and uses MCP servers.
 
-Then run `trek upgrade` once: it installs the VS Code extension wherever VS Code's `code` command is
-on your `PATH`.
+Then run `trek upgrade 0.1.0-rc.3` once: it installs the VS Code extension wherever VS Code's `code`
+command is on your `PATH`.
 
 ## Upgrade
 
 `trek upgrade` moves `trek` and the VS Code extension to the newest release, and
-`trek upgrade 0.1.0-rc.2` to that one.
+`trek upgrade 0.1.0-rc.3` to that one. Until 0.1.0 is out, name the release candidate.
 
 ## Set up your agent
 

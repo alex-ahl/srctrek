@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { checkedFile } from "./binary"
+import { checkedFile, hasFile } from "./binary"
 import type { Release } from "./release"
 
 /** The VS Code extension's file in a release. */
@@ -29,7 +29,7 @@ export async function installedExtension(
   clis: readonly string[] = VS_CODE_CLIS,
 ): Promise<string[]> {
   const found = clis.filter((cli) => Bun.which(cli) !== null)
-  if (found.length === 0 || !release.assets.has(EXTENSION)) {
+  if (found.length === 0 || !hasFile(release, EXTENSION)) {
     return []
   }
 

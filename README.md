@@ -27,12 +27,13 @@ nothing: the values along the way are predicted, and marked so.
 ## Install
 
 ```sh
-curl -fsSL https://srctrek.dev/install | sh
+curl -fsSL https://srctrek.dev/install | SRCTREK_VERSION=0.1.0-rc.3 sh
 ```
 
 On macOS with Apple silicon, and on Linux. Needs git, `gh` for pull requests, and a coding agent
 that uses MCP servers. `trek upgrade` moves to the newest release, and installs the VS Code
-extension.
+extension. Until 0.1.0 is out, name the newest release candidate from the
+[releases page](https://github.com/alex-ahl/srctrek/releases) in both, as `trek upgrade 0.1.0-rc.3`.
 
 ## Getting started
 

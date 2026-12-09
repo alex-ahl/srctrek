@@ -2,6 +2,19 @@
 
 Newest first. Each entry: the decision, then why.
 
+## 2026-12-09 — The newest release comes from GitHub's latest links, never its API
+
+The install script and `trek upgrade`, given no version, take the newest full release from
+GitHub's `releases/latest` links; a pre-release is installed by naming it. Neither lists
+releases through GitHub's API. Replaces "installs what `trek upgrade` would: the newest release
+that isn't a pre-release, else the newest pre-release" from "A release stamps its version from its
+tag".
+
+The API allows 60 lookups an hour from one address without a token, which a shared office
+network, a VPN, or CI runs out of, stopping the install with no reason given. The latest links
+aren't held to it, and taking pre-releases only by name is how release candidates are usually
+offered. Until 0.1.0, testers name the release candidate.
+
 ## 2026-12-09 — The .srctrek folder is ignored by default
 
 When trek creates a repo's .srctrek folder, it writes a .gitignore of `*` in it, so treks,

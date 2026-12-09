@@ -12,39 +12,37 @@ const NEW_TREK = "#!/bin/sh\necho the new trek\n"
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex")
 
-type Served = Readonly<{ tag: string; prerelease?: boolean; files: Record<string, string> }>
+type Served = Readonly<{ tag: string; files: Record<string, string> }>
 
 let server: ReturnType<typeof Bun.serve> | undefined
 
 afterEach(() => server?.stop(true))
 
-// A stand-in for GitHub's releases, newest first, each file served under its tag.
+// A stand-in for GitHub's releases, newest first: releases/latest leading to the newest that
+// isn't a pre-release (a tag with a "-", as "v0.1.0-rc.2"), else to the list, and each file served
+// under its tag. The repo's URL.
 function serveReleases(releases: readonly Served[]): string {
   server = Bun.serve({
     port: 0,
     fetch(request) {
       const { pathname, origin } = new URL(request.url)
-      if (pathname === "/releases") {
-        return Response.json(
-          releases.map(({ tag, prerelease = false, files }) => ({
-            tag_name: tag,
-            prerelease,
-            draft: false,
-            assets: Object.keys(files).map((name) => ({
-              name,
-              browser_download_url: `${origin}/files/${tag}/${name}`,
-            })),
-          })),
-        )
+      if (pathname === "/releases/latest") {
+        const latest = releases.find((release) => !release.tag.includes("-"))
+        const to = latest === undefined ? "/releases" : `/releases/tag/${latest.tag}`
+        return Response.redirect(`${origin}${to}`, 302)
       }
 
-      const [, , tag, name] = pathname.split("/")
+      if (pathname === "/releases" || pathname.startsWith("/releases/tag/")) {
+        return new Response("a page")
+      }
+
+      const [, , , tag, name] = pathname.split("/")
       const file = releases.find((release) => release.tag === tag)?.files[name ?? ""]
       return file === undefined ? new Response("missing", { status: 404 }) : new Response(file)
     },
   })
 
-  return `${server.url.origin}/releases`
+  return server.url.origin
 }
 
 // A release of `trek` and `more` files beside it, each listed in its checksums.
@@ -72,39 +70,38 @@ async function fakeCode(): Promise<{ cli: string; calls: () => Promise<string> }
 }
 
 describe("chosenRelease", () => {
-  test("is the newest release that isn't a pre-release, else the newest pre-release", async () => {
-    const both = serveReleases([
-      { tag: "v0.2.0-rc.1", prerelease: true, files: {} },
-      { tag: "v0.1.0", files: {} },
-    ])
-    expect((await chosenRelease(undefined, both)).tag).toBe("v0.1.0")
-    await server?.stop(true)
+  test("is the newest release that isn't a pre-release", async () => {
+    const repo = serveReleases([releaseOf("v0.2.0-rc.1", NEW_TREK), releaseOf("v0.1.0", NEW_TREK)])
 
-    const pre = serveReleases([
-      { tag: "v0.1.0-rc.2", prerelease: true, files: {} },
-      { tag: "v0.1.0-rc.1", prerelease: true, files: {} },
-    ])
-    expect((await chosenRelease(undefined, pre)).tag).toBe("v0.1.0-rc.2")
+    expect((await chosenRelease(undefined, repo)).tag).toBe("v0.1.0")
+  })
+
+  test("names a pre-release to ask for while there's no full release", async () => {
+    const repo = serveReleases([releaseOf("v0.1.0-rc.2", NEW_TREK)])
+
+    expect(await chosenRelease(undefined, repo).catch(String)).toBe(
+      "Error: no release yet; name a pre-release, as trek upgrade 0.1.0-rc.2",
+    )
   })
 
   test("is the version asked for, with or without its v, and says when there's none", async () => {
-    const url = serveReleases([
-      { tag: "v0.1.0-rc.2", prerelease: true, files: {} },
-      { tag: "v0.1.0-rc.1", prerelease: true, files: {} },
+    const repo = serveReleases([
+      releaseOf("v0.1.0-rc.2", NEW_TREK),
+      releaseOf("v0.1.0-rc.1", NEW_TREK),
     ])
 
-    expect((await chosenRelease("0.1.0-rc.1", url)).tag).toBe("v0.1.0-rc.1")
-    expect((await chosenRelease("v0.1.0-rc.1", url)).tag).toBe("v0.1.0-rc.1")
-    expect(await chosenRelease("9.9.9", url).catch(String)).toBe("Error: no release v9.9.9")
+    expect((await chosenRelease("0.1.0-rc.1", repo)).tag).toBe("v0.1.0-rc.1")
+    expect((await chosenRelease("v0.1.0-rc.1", repo)).tag).toBe("v0.1.0-rc.1")
+    expect(await chosenRelease("9.9.9", repo).catch(String)).toBe("Error: no release v9.9.9")
   })
 })
 
 describe("upgrade", () => {
   test("replaces trek with the release's build, then says it's already that release", async () => {
-    const releases = serveReleases([releaseOf("v0.1.0", NEW_TREK)])
+    const repo = serveReleases([releaseOf("v0.1.0", NEW_TREK)])
     const trek = await installedTrek()
     const said: string[] = []
-    const ways = { releases, trek, clis: [], say: (line: string) => said.push(line) }
+    const ways = { repo, trek, clis: [], say: (line: string) => said.push(line) }
 
     await upgrade(undefined, ways)
     await upgrade(undefined, ways)
@@ -119,7 +116,7 @@ describe("upgrade", () => {
   })
 
   test("changes nothing when the build doesn't match its checksum", async () => {
-    const releases = serveReleases([
+    const repo = serveReleases([
       {
         tag: "v0.1.0",
         files: {
@@ -129,7 +126,7 @@ describe("upgrade", () => {
       },
     ])
     const trek = await installedTrek("the old trek")
-    const ways = { releases, trek, clis: [], say: () => undefined }
+    const ways = { repo, trek, clis: [], say: () => undefined }
 
     const failure = await upgrade(undefined, ways).catch(String)
 
@@ -138,16 +135,14 @@ describe("upgrade", () => {
   })
 
   test("installs the release's VS Code extension with each VS Code found", async () => {
-    const releases = serveReleases([
-      releaseOf("v0.1.0", NEW_TREK, { "srctrek.vsix": "the extension" }),
-    ])
+    const repo = serveReleases([releaseOf("v0.1.0", NEW_TREK, { "srctrek.vsix": "the extension" })])
     const trek = await installedTrek()
     const code = await fakeCode()
     const said: string[] = []
     const missing = join(await tempDir("none-"), "code-insiders")
 
     await upgrade(undefined, {
-      releases,
+      repo,
       trek,
       clis: [code.cli, missing],
       say: (line) => said.push(line),
@@ -160,12 +155,12 @@ describe("upgrade", () => {
   test("installs no VS Code extension that doesn't match its checksum", async () => {
     const release = releaseOf("v0.1.0", NEW_TREK, { "srctrek.vsix": "the extension" })
     const files = { ...release.files, "srctrek.vsix": "another extension" }
-    const releases = serveReleases([{ ...release, files }])
+    const repo = serveReleases([{ ...release, files }])
     const trek = await installedTrek()
     const code = await fakeCode()
 
     const failure = await upgrade(undefined, {
-      releases,
+      repo,
       trek,
       clis: [code.cli],
       say: () => undefined,

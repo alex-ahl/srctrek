@@ -1,10 +1,10 @@
-import { binaryName, checkedFile, replaced } from "./binary"
+import { binaryName, checkedFile, hasFile, replaced } from "./binary"
 import { EXTENSION, VS_CODE_CLIS, installedExtension } from "./extension"
-import { RELEASES_URL, chosenRelease } from "./release"
+import { REPO_URL, chosenRelease } from "./release"
 
 /** Where an upgrade looks and what it changes, all but the release given for tests. */
 export type UpgradeWays = Readonly<{
-  releases: string
+  repo: string
   // the running trek, replaced in place
   trek: string
   clis: readonly string[]
@@ -12,7 +12,7 @@ export type UpgradeWays = Readonly<{
 }>
 
 const WAYS: UpgradeWays = {
-  releases: RELEASES_URL,
+  repo: REPO_URL,
   trek: process.execPath,
   clis: VS_CODE_CLIS,
   say: (line) => console.log(line),
@@ -25,7 +25,7 @@ const WAYS: UpgradeWays = {
  */
 export async function upgrade(version?: string, ways: UpgradeWays = WAYS): Promise<void> {
   const { say } = ways
-  const release = await chosenRelease(version, ways.releases)
+  const release = await chosenRelease(version, ways.repo)
 
   const binary = await checkedFile(release, binaryName())
   const changed = await replaced(ways.trek, binary)
@@ -34,7 +34,7 @@ export async function upgrade(version?: string, ways: UpgradeWays = WAYS): Promi
   const editors = await installedExtension(release, ways.clis)
   if (editors.length > 0) {
     say(`trek: installed the VS Code extension of ${release.tag} (${editors.join(", ")})`)
-  } else if (!release.assets.has(EXTENSION)) {
+  } else if (!hasFile(release, EXTENSION)) {
     say(`trek: ${release.tag} has no VS Code extension`)
   }
 }

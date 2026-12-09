@@ -14,14 +14,9 @@ export function binaryName(platform: string = process.platform, arch: string = p
   return `trek-${os}-${cpu}`
 }
 
-/** A release's file, downloaded whole. */
-export async function download(release: Release, name: string): Promise<Uint8Array> {
-  const url = release.assets.get(name)
-  if (url === undefined) {
-    throw new Error(`${release.tag} has no ${name}`)
-  }
-
-  const response = await fetch(url)
+// A release's file, downloaded whole.
+async function download(release: Release, name: string): Promise<Uint8Array> {
+  const response = await fetch(`${release.files}/${name}`)
   if (!response.ok) {
     throw new Error(`couldn't download ${name}: ${response.status} ${response.statusText}`)
   }
@@ -31,23 +26,23 @@ export async function download(release: Release, name: string): Promise<Uint8Arr
 
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex")
 
-// The checksum SHA256SUMS gives `name`, a line of "<sum>  <name>".
-function listedSum(sums: string, name: string): string | undefined {
-  const line = sums.split("\n").find((each) => each.trim().endsWith(` ${name}`))
+// The checksum the release's SHA256SUMS gives `name`, a line of "<sum>  <name>".
+function listedSum(release: Release, name: string): string | undefined {
+  const line = release.sums.split("\n").find((each) => each.trim().endsWith(` ${name}`))
   return line?.split(/\s+/)[0]
 }
 
+/** Whether the release has `name`: its SHA256SUMS lists every file it has. */
+export const hasFile = (release: Release, name: string) => listedSum(release, name) !== undefined
+
 /** A release's file, checked against the release's SHA256SUMS. */
 export async function checkedFile(release: Release, name: string): Promise<Uint8Array> {
-  const [file, sums] = await Promise.all([
-    download(release, name),
-    download(release, "SHA256SUMS").then((bytes) => new TextDecoder().decode(bytes)),
-  ])
-  const expected = listedSum(sums, name)
+  const expected = listedSum(release, name)
   if (expected === undefined) {
     throw new Error(`${release.tag}'s SHA256SUMS lists no ${name}`)
   }
 
+  const file = await download(release, name)
   if (sha256(file) !== expected) {
     throw new Error(`${name} doesn't match its checksum; it wasn't installed`)
   }
