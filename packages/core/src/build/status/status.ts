@@ -1,6 +1,6 @@
 import { type ResolvedChange, hasRange } from "../../change/resolve"
 import { buildLogTail, buildSavedTrek, buildState } from "../agent/background"
-import { earlierTrekFor, existingTrekFor } from "./existing"
+import { earlierTrekFor, existingTrekFor, pullTrekFor } from "./existing"
 import { type UnreachableRepo, unreachableRepo } from "./reachable"
 import { staleStepIds } from "./stale"
 import { stopIds } from "./stops"
@@ -184,6 +184,20 @@ async function nameFor(root: string, change: ResolvedChange): Promise<string> {
   return next
 }
 
+// `name` while a trek is saved or being built under it, else the trek `elsewhere` finds, such as
+// one an agent built from its chat and named itself, else `name`.
+async function savedName(
+  root: string,
+  name: string,
+  elsewhere: () => Promise<string | undefined>,
+): Promise<string> {
+  if ((await buildState(root, name)) === "building" || (await pathExists(trekPath(root, name)))) {
+    return name
+  }
+
+  return (await elsewhere()) ?? name
+}
+
 // The commit a pull request's trek was built at: its repo whose head is that pull request.
 const builtAt = (trek: Trek, number: number) =>
   trek.repos.find((repo) => repo.head?.kind === "pull" && repo.head.number === number)?.revision
@@ -197,7 +211,7 @@ export async function pullRequestStatus(
   root: string,
   pr: Readonly<{ number: number; head: string }>,
 ): Promise<TrekStatus> {
-  const name = pullTrekName(pr.number)
+  const name = await savedName(root, pullTrekName(pr.number), () => pullTrekFor(root, pr.number))
   const state = await buildState(root, name)
   const path = trekPath(root, name)
   if (state === "building" || !(await pathExists(path))) {
@@ -221,17 +235,10 @@ export async function pullRequestStatus(
   return { kind: "stale", name, staleStops: undefined, stops: stopIds(saved.trek).size }
 }
 
-// The name the change's trek goes by: its own while a trek is saved or being built under it, else
-// that of a trek of the same branches built at older commits, else its own.
-async function savedName(root: string, change: ResolvedChange, name: string): Promise<string> {
-  if ((await buildState(root, name)) === "building" || (await pathExists(trekPath(root, name)))) {
-    return name
-  }
-
-  return (await earlierTrekFor(root, change)) ?? name
-}
-
-/** The status of the change's trek: by the name a new trek of it would get, or a trek of its branches built earlier. */
+/**
+ * The status of the change's trek: by the name a new trek of it would get, or a trek of its
+ * branches built earlier.
+ */
 export async function trekStatus(root: string, change: ResolvedChange): Promise<TrekStatus> {
   if (change.code !== undefined && change.code.trigger === undefined) {
     return triggersStatus(root, change)
@@ -246,5 +253,8 @@ export async function trekStatus(root: string, change: ResolvedChange): Promise<
     return readyStatus(root, existing)
   }
 
-  return changedStatus(root, change, await savedName(root, change, await nameFor(root, change)))
+  const name = await savedName(root, await nameFor(root, change), () =>
+    earlierTrekFor(root, change),
+  )
+  return changedStatus(root, change, name)
 }

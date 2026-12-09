@@ -86,6 +86,23 @@ async function headsOf(change: ResolvedChange): Promise<{ name: string; head: Ra
   return Promise.all(repos.map(async (repo) => ({ name: repo.name, head: await rangeHead(repo) })))
 }
 
+// The name of the newest valid trek saved under `root` that `matches`.
+async function newestTrek(
+  root: string,
+  matches: (trek: Trek) => Promise<boolean>,
+): Promise<string | undefined> {
+  const found: { name: string; trek: Trek }[] = []
+  for (const name of await listTreks(root)) {
+    const trek = await validTrek(trekPath(root, name))
+    if (trek !== undefined && (await matches(trek))) {
+      found.push({ name, trek })
+    }
+  }
+
+  const newestFirst = found.sort((a, b) => b.trek.created_at.localeCompare(a.trek.created_at))
+  return newestFirst[0]?.name
+}
+
 /**
  * The name of a saved trek of the same branches or pull requests as the change, built at older
  * commits and not yet done, the newest when there are several: one an agent built from its chat
@@ -108,14 +125,16 @@ export async function earlierTrekFor(
       ),
     )
 
-  const candidates: { name: string; trek: Trek }[] = []
-  for (const name of await listTreks(root)) {
-    const trek = await validTrek(trekPath(root, name))
-    if (trek !== undefined && hasHeads(trek) && (await trekState(root, trek)).kind !== "done") {
-      candidates.push({ name, trek })
-    }
-  }
+  return newestTrek(
+    root,
+    async (trek) => hasHeads(trek) && (await trekState(root, trek)).kind !== "done",
+  )
+}
 
-  const newestFirst = candidates.sort((a, b) => b.trek.created_at.localeCompare(a.trek.created_at))
-  return newestFirst[0]?.name
+/** The name of the newest saved trek of pull request `number`, whatever it was named. */
+export async function pullTrekFor(root: string, number: number): Promise<string | undefined> {
+  const ofPull = (trek: Trek) =>
+    trek.repos.some((repo) => repo.head?.kind === "pull" && repo.head.number === number)
+
+  return newestTrek(root, (trek) => Promise.resolve(ofPull(trek)))
 }

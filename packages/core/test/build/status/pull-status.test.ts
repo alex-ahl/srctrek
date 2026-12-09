@@ -4,10 +4,11 @@ import { join } from "node:path"
 import { TREKS_DIR, buildState, loadTrek, pullRequestStatus, startBuild } from "../../../src/index"
 import { changeOf, makeBranchRepo, saveTrekOf } from "@srctrek/testing"
 
-// A trek saved as pr-12's, its changed repo's head that pull request: the commit it was built at.
-async function savePullTrek(dir: string): Promise<string> {
-  await saveTrekOf(dir, await changeOf(dir), "pr-12")
-  const path = join(dir, TREKS_DIR, "pr-12.json")
+// A trek of pr-12 saved under `name`, its changed repo's head that pull request: the commit it was
+// built at.
+async function savePullTrek(dir: string, name = "pr-12"): Promise<string> {
+  await saveTrekOf(dir, await changeOf(dir), name)
+  const path = join(dir, TREKS_DIR, `${name}.json`)
   const trek = await loadTrek(path)
   const repos = trek.repos.map((repo) =>
     repo.range === undefined ? repo : { ...repo, head: { kind: "pull", number: 12 } },
@@ -51,6 +52,24 @@ describe("pullRequestStatus", () => {
       kind: "stale",
       name: "pr-12",
       staleStops: undefined,
+    })
+  })
+
+  test("finds a trek of the pull request an agent named itself, ready or stale", async () => {
+    const dir = await makeBranchRepo()
+    const built = await savePullTrek(dir, "checkout-fix")
+
+    expect(await pullRequestStatus(dir, { number: 12, head: built })).toEqual({
+      kind: "ready",
+      name: "checkout-fix",
+    })
+    expect(await pullRequestStatus(dir, { number: 12, head: "c12" })).toMatchObject({
+      kind: "stale",
+      name: "checkout-fix",
+    })
+    expect(await pullRequestStatus(dir, { number: 13, head: built })).toEqual({
+      kind: "missing",
+      name: "pr-13",
     })
   })
 
