@@ -78,11 +78,9 @@ test("the first stop shows its file, the narration under it, and where n and p g
     30,
   )
 
-  expect(frame).toContain("1 / 3")
   // one repo: its name and the stop's place in it would only repeat what's there
+  expect(frame).toContain("srctrek › Paying  1 / 3 stops  ¦  main.ts:1  ¦  ⚠ 1 ahead")
   expect(frame).not.toContain("1 of 3")
-  expect(frame).toMatch(/ {2}main\.ts:1 *\n/)
-  expect(frame).not.toMatch(/\S {2}main\.ts:1 *\n/)
   expect(frame).toMatch(/└╌+ *\n +main calls pay/)
   expect(frame).toContain("NEXT  n")
   expect(frame).toMatch(/into pay /)

@@ -6,7 +6,6 @@ import { HELP_HINT, type KeyGroup, OrKeysHelp, useKeysHelp } from "../ui/keys-he
 import { PADDING } from "../ui/layout"
 import { fit } from "../ui/text"
 import { useTones } from "../ui/theme"
-import { TitleBar } from "../ui/title-bar"
 import { Code, useFileText } from "./code"
 import { type Layout, type Place, atStop, movedPlace, windowOf } from "./lines"
 import { NarrationSheet, Rule, SHEET_CHROME, narrationLines, sheetRows } from "./narration"
@@ -16,8 +15,9 @@ import { type DetailsActions, DetailsPanel, detailsRows } from "./details-panel"
 import { End, Overview } from "./ends"
 import { Side, sideWidth } from "./side"
 import { type Ends, type Move, type Near, type Stepping, useStepping } from "./use-stepping"
-import { type Layer, LayerView, layerKeys, layerWhere, lookAt, lookedOn, useLayer } from "./layers"
-import { type RouteStop, throughRepos } from "./route"
+import { type Layer, LayerView, layerKeys, lookAt, lookedOn, useLayer } from "./layers"
+import { StepTitle } from "./title"
+import type { RouteStop } from "./route"
 import { viewsOf } from "./route-keys"
 import { type Look, calledOn, definitionsOf, nearestFirst } from "./peek"
 import { openAtLine } from "../editors/editors"
@@ -212,21 +212,6 @@ function StepBody(props: BodyProps & { view: StepView }) {
   )
 }
 
-// The title bar's right side at a step: its repo, in a trek through several, and its file at the
-// cursor's line.
-function whereText(
-  view: SessionView,
-  cursor: number | undefined,
-  route: readonly RouteStop[],
-): string {
-  if (view.kind !== "step") {
-    return ""
-  }
-
-  const repo = throughRepos(route) ? `${view.repo}  ` : ""
-  return `${repo}${view.file}:${String(cursor ?? view.start_line)}`
-}
-
 // The call made on the cursor's line, to step into; none puts into on the first not visited.
 function callAt(view: SessionView | undefined, cursor: number | undefined): string | undefined {
   if (view?.kind !== "step" || cursor === undefined) {
@@ -234,38 +219,6 @@ function callAt(view: SessionView | undefined, cursor: number | undefined): stri
   }
 
   return view.calls.find((call) => call.call_line === cursor)?.id
-}
-
-// "  6 / 15  ¦  api 2 of 5  ¦  ⚠ 1 ahead": the stop among them all, its place in its repo's run of
-// stops, and the likely-wrong flags still to come.
-function stopText(view: SessionView, route: readonly RouteStop[]): string {
-  if (view.kind !== "step") {
-    return ""
-  }
-
-  return `  ${String(view.number)} / ${String(view.count)}${inRepo(route, view.id)}${flagsAhead(route, view.id)}`
-}
-
-// "  ¦  api 2 of 5": the stop's place among the stops of its repo, between hops; nothing in a trek
-// through one repo, where it's the stop's number again.
-function inRepo(route: readonly RouteStop[], here: string): string {
-  const at = route.findIndex((stop) => stop.id === here)
-  const stop = route[at]
-  if (stop === undefined || !throughRepos(route)) {
-    return ""
-  }
-
-  const startsRun = (each: RouteStop) => each.repoChange !== undefined
-  const start = route.slice(0, at + 1).findLastIndex(startsRun)
-  const after = route.slice(at + 1).findIndex(startsRun)
-  const end = after === -1 ? route.length : at + 1 + after
-  return `${SEPARATOR}${stop.repo} ${String(at - start + 1)} of ${String(end - start)}`
-}
-
-function flagsAhead(route: readonly RouteStop[], here: string): string {
-  const at = route.findIndex((stop) => stop.id === here)
-  const ahead = route.slice(at + 1).filter((stop) => stop.flag?.severity === "high").length
-  return ahead === 0 ? "" : `${SEPARATOR}⚠ ${String(ahead)} ahead`
 }
 
 /**
@@ -587,38 +540,6 @@ function nextWords(opened: Extract<Stepping, { kind: "open" }> | undefined): str
     : nextText(opened?.route[near.at], opened?.route[near.next ?? -1])
 }
 
-// The trek's title and the stop's number; on the right, where the cursor is, or what's open.
-function StepTitle({
-  title,
-  view,
-  route,
-  layer,
-  cursor,
-  note,
-}: {
-  title: string
-  view: SessionView | undefined
-  route: readonly RouteStop[]
-  layer: Layer | undefined
-  cursor: number | undefined
-  // said in place of where the cursor is, until the next key
-  note: string
-}) {
-  const tones = useTones()
-  const where = note !== "" ? note : view === undefined ? "" : whereText(view, cursor, route)
-  return (
-    <TitleBar
-      left={
-        <span>
-          <span>{title}</span>
-          <span fg={tones.dim}>{view === undefined ? "" : stopText(view, route)}</span>
-        </span>
-      }
-      right={(layer === undefined ? undefined : layerWhere(layer)) ?? where}
-    />
-  )
-}
-
 // Under the title bar: opening, why the trek couldn't open, or the trek where it is.
 function Main({ stepping, children }: { stepping: Stepping; children: ReactNode }) {
   const tones = useTones()
@@ -703,6 +624,7 @@ export function SteppingScreen({ root, name, title, editor, onBack, tint, overvi
         title={title}
         view={view}
         route={route}
+        near={nearOf(opened)}
         layer={layer}
         cursor={place?.cursor}
         note={note}
