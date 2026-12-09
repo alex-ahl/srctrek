@@ -1,9 +1,11 @@
 import { recordedRange } from "../../schema/recorded-range"
+import { type RangeHead, rangeHead } from "../../change/head"
 import { type ResolvedChange, hasRange } from "../../change/resolve"
 import type { Trek } from "../../schema/trek"
 import { pathExists } from "../../files"
 import { listTreks, loadTrekOrProblem, trekPath } from "../../treks/store"
 import { trekNameFor } from "./name"
+import { trekState } from "./trek-state"
 
 // A trek covers the change when it has every changed repo at the same commits. Repos on the
 // route without changes don't decide it: the agent may visit fewer of them, or more.
@@ -64,4 +66,56 @@ export async function existingTrekFor(
   }
 
   return undefined
+}
+
+function sameHead(a: RangeHead, b: RangeHead): boolean {
+  if (a.kind === "branch" && b.kind === "branch") {
+    return a.name === b.name && a.uncommitted === b.uncommitted
+  }
+
+  if (a.kind !== "branch" && b.kind !== "branch") {
+    return a.kind === b.kind && a.number === b.number
+  }
+
+  return false
+}
+
+// The change's heads by repo: the branch or pull request each changed repo ends at.
+async function headsOf(change: ResolvedChange): Promise<{ name: string; head: RangeHead }[]> {
+  const repos = change.repos.filter(hasRange)
+  return Promise.all(repos.map(async (repo) => ({ name: repo.name, head: await rangeHead(repo) })))
+}
+
+/**
+ * The name of a saved trek of the same branches or pull requests as the change, built at older
+ * commits and not yet done, the newest when there are several: one an agent built from its chat
+ * and named itself, which the change's own name doesn't find.
+ */
+export async function earlierTrekFor(
+  root: string,
+  change: ResolvedChange,
+): Promise<string | undefined> {
+  const heads = change.code === undefined ? await headsOf(change) : []
+  if (heads.length === 0) {
+    return undefined
+  }
+
+  const hasHeads = (trek: Trek) =>
+    heads.every(({ name, head }) =>
+      trek.repos.some(
+        (recorded) =>
+          recorded.name === name && recorded.head !== undefined && sameHead(recorded.head, head),
+      ),
+    )
+
+  const candidates: { name: string; trek: Trek }[] = []
+  for (const name of await listTreks(root)) {
+    const trek = await validTrek(trekPath(root, name))
+    if (trek !== undefined && hasHeads(trek) && (await trekState(root, trek)).kind !== "done") {
+      candidates.push({ name, trek })
+    }
+  }
+
+  const newestFirst = candidates.sort((a, b) => b.trek.created_at.localeCompare(a.trek.created_at))
+  return newestFirst[0]?.name
 }

@@ -1,6 +1,6 @@
 import { type ResolvedChange, hasRange } from "../../change/resolve"
 import { buildLogTail, buildSavedTrek, buildState } from "../agent/background"
-import { existingTrekFor } from "./existing"
+import { earlierTrekFor, existingTrekFor } from "./existing"
 import { type UnreachableRepo, unreachableRepo } from "./reachable"
 import { staleStepIds } from "./stale"
 import { stopIds } from "./stops"
@@ -221,7 +221,17 @@ export async function pullRequestStatus(
   return { kind: "stale", name, staleStops: undefined, stops: stopIds(saved.trek).size }
 }
 
-/** The status of the change's trek, by the name a new trek of it would get. */
+// The name the change's trek goes by: its own while a trek is saved or being built under it, else
+// that of a trek of the same branches built at older commits, else its own.
+async function savedName(root: string, change: ResolvedChange, name: string): Promise<string> {
+  if ((await buildState(root, name)) === "building" || (await pathExists(trekPath(root, name)))) {
+    return name
+  }
+
+  return (await earlierTrekFor(root, change)) ?? name
+}
+
+/** The status of the change's trek: by the name a new trek of it would get, or a trek of its branches built earlier. */
 export async function trekStatus(root: string, change: ResolvedChange): Promise<TrekStatus> {
   if (change.code !== undefined && change.code.trigger === undefined) {
     return triggersStatus(root, change)
@@ -236,5 +246,5 @@ export async function trekStatus(root: string, change: ResolvedChange): Promise<
     return readyStatus(root, existing)
   }
 
-  return changedStatus(root, change, await nameFor(root, change))
+  return changedStatus(root, change, await savedName(root, change, await nameFor(root, change)))
 }

@@ -159,6 +159,48 @@ describe("trekStatus", () => {
     })
   })
 
+  test("is stale under its own name past a trek an agent named itself", async () => {
+    const dir = await makeBranchRepo()
+    await saveTrekOf(dir, await changeOf(dir), "my-refunds")
+    await commit(dir, "README.md", "more docs\n")
+
+    expect(await trekStatus(dir, await changeOf(dir))).toEqual({
+      kind: "stale",
+      name: "my-refunds",
+      staleStops: 0,
+      stops: 1,
+    })
+
+    await startBuild(dir, [], "my-refunds", "sleep 1; true")
+    expect(await trekStatus(dir, await changeOf(dir))).toMatchObject({
+      kind: "building",
+      name: "my-refunds",
+    })
+    await untilEnded(dir, "my-refunds")
+  })
+
+  test("leaves out a trek an agent named itself of another branch, or whose work has landed", async () => {
+    const dir = await makeBranchRepo()
+    await saveTrekOf(dir, await changeOf(dir), "my-refunds")
+    await runGit(dir, ["switch", "--quiet", "-c", "feature/receipts"])
+    await commit(dir, "app.ts", "const total = 300\n")
+
+    expect(await trekStatus(dir, await changeOf(dir))).toEqual({
+      kind: "missing",
+      name: "feature-receipts",
+    })
+
+    await runGit(dir, ["switch", "--quiet", "main"])
+    await runGit(dir, ["merge", "--quiet", "--ff-only", "feature/refunds"])
+    await runGit(dir, ["switch", "--quiet", "feature/refunds"])
+    await commit(dir, "app.ts", "const total = 400\n")
+
+    expect(await trekStatus(dir, await changeOf(dir))).toEqual({
+      kind: "missing",
+      name: "feature-refunds",
+    })
+  })
+
   test("is building while a stale trek is updated", async () => {
     const dir = await makeBranchRepo()
     await saveTrekOf(dir, await changeOf(dir), "feature-refunds")
