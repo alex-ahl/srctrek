@@ -5,4 +5,4 @@
 export const RELEASED = true
 
 // True once the site is finished; until then search engines are asked to leave it out.
-export const INDEXED = false
+export const INDEXED = true
